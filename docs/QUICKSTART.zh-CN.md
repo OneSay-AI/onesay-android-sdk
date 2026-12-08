@@ -1,0 +1,146 @@
+# 快速入门：在Android上接入AI Agent通话与硬件配对
+
+[English](QUICKSTART.md) | [简体中文](QUICKSTART.zh-CN.md)
+
+在Android应用中通过未修改的LiveKit Android `Room` / `RoomScope`接入OneSay AI Agent语音通话，观察并更新访客内容同意，配置Android 14+麦克风前台服务权限，以及使用RFC 8628二维码配对OneSay OS硬件设备。
+
+## 准备工作
+
+- JDK 11+、安装Android SDK Platform 35（`minSdk 24`）的Android Studio以及Gradle 8.13。
+- OneSay账号和项目。默认连接`OneSayEnvironment.Production`（`https://api.onesay.com`）；连接其他地域节点时传入`OneSayEnvironment.Custom(baseUrl)`。
+- 访客AI Agent通话：由自有后端或通话链接签发的43位`join_secret`。
+- 已认证房间通话与硬件配对：由Token提供器返回的短期用户Bearer Token（切勿使用`osp_*`服务端API密钥）。
+
+## 1. 通过Gradle复合构建引入SDK
+
+在Android项目旁克隆`v0.1.0`标签：
+
+```bash
+git clone --branch v0.1.0 https://github.com/OneSay-AI/onesay-android-sdk.git
+```
+
+在应用工程的`settings.gradle.kts`中引入仓库，并在`build.gradle.kts`中添加依赖：
+
+```kotlin
+// settings.gradle.kts
+includeBuild("../onesay-android-sdk")
+```
+
+```kotlin
+// app/build.gradle.kts
+dependencies {
+    implementation("com.onesay.sdk:onesay-control:0.1.0")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.1.0")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.1.0")
+    implementation("io.livekit:livekit-android-compose-components:2.4.2")
+}
+```
+
+## 2. 声明Android 14+麦克风权限
+
+在`AndroidManifest.xml`中声明`RECORD_AUDIO`、`INTERNET`、`POST_NOTIFICATIONS`与`FOREGROUND_SERVICE_MICROPHONE`，并将语音通话前台服务声明为`android:foregroundServiceType="microphone"`（参见`examples/agent-starter-android/src/main/AndroidManifest.xml`）。
+
+## 3. 加入访客AI Agent通话
+
+创建`OneSayTokenSource`，拉取加入前凭据，并将`serverUrl`与`participantToken`直接传入标准LiveKit `RoomScope`或`Room.connect(...)`：
+
+```kotlin
+import com.onesay.sdk.control.generated.OneSayEnvironment
+import com.onesay.sdk.rtc.android.OneSayConsentObserver
+import com.onesay.sdk.rtc.android.OneSayTokenSource
+import com.onesay.sdk.rtc.core.OneSayConsentStateMachine
+import com.onesay.sdk.rtc.core.OneSayTokenSourceConfig
+
+val consentStateMachine = OneSayConsentStateMachine()
+val tokenSource = OneSayTokenSource(
+    config = OneSayTokenSourceConfig.Guest(
+        environment = OneSayEnvironment.Production,
+        joinSecret = joinSecret,
+        displayName = "Android User",
+    ),
+    consentStateMachine = consentStateMachine,
+)
+
+val credentials = tokenSource.fetchTokenResponse().getOrThrow()
+// 直接将 credentials.serverUrl 与 credentials.participantToken 传入标准 LiveKit RoomScope 或 Room.connect(...)
+```
+
+## 4. 观察与更新访客内容同意
+
+将`OneSayConsentObserver`附加到标准LiveKit `Room`的协程作用域，并通过`tokenSource`执行直接席位更新：
+
+```kotlin
+val observer = OneSayConsentObserver(consentStateMachine)
+val observerJob = observer.observe(room, coroutineScope)
+
+// 使用当前访客席位凭据授予或撤回内容同意：
+tokenSource.grantVisitorContentConsent(noticeVersion = "v1")
+tokenSource.withdrawVisitorContentConsent()
+```
+
+## 5. 干净结束通话
+
+取消观察协程、断开标准LiveKit `Room`、清空内存中的席位凭据，并为下一次通话创建新的`OneSayTokenSource`与`OneSayConsentStateMachine`：
+
+```kotlin
+observerJob.cancel()
+room.disconnect()
+tokenSource.clearSecrets()
+```
+
+## 6. 硬件伴侣二维码配对（RFC 8628）
+
+```kotlin
+import com.onesay.sdk.control.OneSayAuthConfig
+import com.onesay.sdk.control.OneSayControlClient
+import com.onesay.sdk.control.OneSayControlConfig
+import com.onesay.sdk.control.OneSayHardwarePairing
+import com.onesay.sdk.control.generated.DevicePairingConfirmRequest
+import com.onesay.sdk.control.generated.OneSayEnvironment
+
+val parsed = OneSayHardwarePairing.parsePairingQrUrl(scannedQrUrl)
+val control = OneSayControlClient(
+    OneSayControlConfig(
+        environment = OneSayEnvironment.Production,
+        auth = OneSayAuthConfig.Bearer { fetchShortLivedUserToken() },
+    ),
+)
+
+val preview = control.lookupDevicePairing(parsed.userCode)
+val claimed = control.claimDevicePairing(
+    DevicePairingConfirmRequest(
+        userCode = parsed.userCode,
+        workspaceMode = "personal_default",
+    ),
+)
+val devices = control.listMyDevices()
+```
+
+## 7. 运行JVM单元与契约测试
+
+```bash
+gradle test --no-daemon
+```
+
+在配置`ANDROID_HOME`的环境下，可构建Android库与Compose示例应用：
+
+```bash
+gradle assembleDebug test --no-daemon
+```
+
+## 常见问题
+
+| 错误 / 现象 | 含义与处理 |
+| --- | --- |
+| `token_invalid`或`authentication_required` | 传入了`osp_*`服务端密钥或缺少Bearer Token——请由`OneSayAuthConfig.Bearer`返回短期用户Token |
+| `grant_missing`（403）或`room_closed`（409） | 准入被拒绝或房间已关闭——请先重新获取授权，不要直接重试 |
+| `pairing_code_invalid`（400）或`pairing_session_expired`（410） | 6位配对码无效或已过期——请在硬件设备上重新发起配对 |
+| `device_already_claimed`（409） | 设备已绑定其他所有者——需先解除绑定或撤销原设备 |
+| 出现回声或蓝牙路由异常 | 请确保应用未手动调用`android.media.AudioManager.setMode(...)`，由LiveKit的`AudioSwitchHandler`统一接管音频路由 |
+
+## 下一步
+
+- [Jetpack Compose示例应用说明（英文）](../examples/agent-starter-android/README.md)
+- [OneSay开发者文档与API参考](https://developers.onesay.com/zh-CN/)
+- [OneSay Swift SDK](https://github.com/OneSay-AI/onesay-swift-sdk)
+- [OneSay React Native SDK](https://github.com/OneSay-AI/onesay-react-native-sdk)
