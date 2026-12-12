@@ -1,16 +1,16 @@
-// Generated from OneSay canonical specs (SHA-256: b490e97693f43980d10ce8b0c3d2f4725f34b5d8b5a480b7131ee0d18791e64f). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
 package com.onesay.sdk.control.generated
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 object OneSaySpecMetadata {
-    const val SPEC_SHA256: String = "b490e97693f43980d10ce8b0c3d2f4725f34b5d8b5a480b7131ee0d18791e64f"
-    const val CURRENT_CONTRACT_PROTOCOL: Int = 6
+    const val SPEC_SHA256: String = "57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa"
+    const val CURRENT_CONTRACT_PROTOCOL: Int = 8
     const val SDK_CONTRACT_PROTOCOL: Int = 5
-    val SERVED_CONTRACT_PROTOCOLS: List<Int> = listOf(5, 6)
+    val SERVED_CONTRACT_PROTOCOLS: List<Int> = listOf(5, 6, 7, 8)
     const val OPERATION_COUNT: Int = 197
-    const val ERROR_CODE_COUNT: Int = 99
+    const val ERROR_CODE_COUNT: Int = 104
     const val REGISTRY_DIGEST_HEADER: String = "OneSay-Registry-Digest"
     const val IDEMPOTENCY_KEY_HEADER: String = "Idempotency-Key"
     const val DELEGATION_ID_HEADER: String = "OneSay-Delegation-Id"
@@ -58,10 +58,12 @@ enum class OneSayContractProtocol(
     V4(4, "7b6208391d017afd946df1f141590365c6c8f66d178eefdda04bf5f0ea257f72", false),
     V5(5, "b442540b23c2af9877d21bd0a993e9be041fc7970c6f92ea9703a0402a15fbd7", true),
     V6(6, "a4c96fea09f5a2f0b9dd7587208f2d85a7c51db65a6b53a283a3960d8460c24b", true),
-    V7(7, "697be4df8ce6cc3dc3ee76035ef8946cea5407dd9dbab60b85d9c9da136e85a7", false);
+    V7(7, "24a36dbdc049996010ac0bfe5a209967d9f23dc7f7915a7f979363eb9f1fedd5", true),
+    V8(8, "4f49b0e27f0fd7c3e158ea8b64a6b3225de862aed4745483342ffbc789b60227", true),
+    V9(9, "d2bd7f222d5bf98468c4a02c6802a85e4b1695964ab0052af34eb08314c223e5", false);
 
     companion object {
-        val CURRENT: OneSayContractProtocol = V6
+        val CURRENT: OneSayContractProtocol = V8
         val SDK_DEFAULT: OneSayContractProtocol = V5
 
         fun fromProtocol(protocol: Int): OneSayContractProtocol? =
@@ -86,6 +88,12 @@ enum class OneSayErrorCode(
     AGENT_EXECUTION_NOT_ACTIVE("agent_execution_not_active", 409, false, "resource"),
     @SerialName("agent_output_disabled")
     AGENT_OUTPUT_DISABLED("agent_output_disabled", 409, false, "resource"),
+    @SerialName("agent_profile_binding_requires_republish")
+    AGENT_PROFILE_BINDING_REQUIRES_REPUBLISH("agent_profile_binding_requires_republish", 409, false, "resource"),
+    @SerialName("agent_profile_invalid")
+    AGENT_PROFILE_INVALID("agent_profile_invalid", 422, false, "validation"),
+    @SerialName("agent_profile_version_stale")
+    AGENT_PROFILE_VERSION_STALE("agent_profile_version_stale", 409, false, "resource"),
     @SerialName("agent_verbatim_speech_unsupported")
     AGENT_VERBATIM_SPEECH_UNSUPPORTED("agent_verbatim_speech_unsupported", 409, false, "resource"),
     @SerialName("app_session_closed")
@@ -128,6 +136,8 @@ enum class OneSayErrorCode(
     CAPABILITY_REGISTRY_MISMATCH("capability_registry_mismatch", 409, false, "protocol"),
     @SerialName("capability_revision_conflict")
     CAPABILITY_REVISION_CONFLICT("capability_revision_conflict", 409, false, "resource"),
+    @SerialName("capacity_busy")
+    CAPACITY_BUSY("capacity_busy", 429, true, "quota_rate"),
     @SerialName("catalog_draft_stale")
     CATALOG_DRAFT_STALE("catalog_draft_stale", 409, false, "resource"),
     @SerialName("client_audio_capture_failed")
@@ -273,7 +283,9 @@ enum class OneSayErrorCode(
     @SerialName("token_invalid")
     TOKEN_INVALID("token_invalid", 401, false, "authentication"),
     @SerialName("usage_pipeline_unavailable")
-    USAGE_PIPELINE_UNAVAILABLE("usage_pipeline_unavailable", 503, true, "quota_rate");
+    USAGE_PIPELINE_UNAVAILABLE("usage_pipeline_unavailable", 503, true, "quota_rate"),
+    @SerialName("visitor_busy")
+    VISITOR_BUSY("visitor_busy", 429, false, "quota_rate");
     companion object {
         private val byWireCode: Map<String, OneSayErrorCode> = entries.associateBy { it.wireCode }
 

@@ -157,7 +157,7 @@ class OneSayControlClientTest {
 
         val outcome = client.startDeviceAgentCall(
             deviceId = "dev_00000000000000000000000000",
-            request = DeviceAgentCallStartRequest(agentProfile = "xibao"),
+            request = DeviceAgentCallStartRequest(agentProfile = "call"),
             idempotencyKey = "dev-start-key-0001",
         )
         assertTrue(outcome is DeviceAgentCallStartOutcome.Preparing)
@@ -275,7 +275,6 @@ class OneSayControlClientTest {
         )
 
         // Operations NOT in ContractProtocolDeclarationOperations MUST omit OneSay-Registry-Digest even under V6!
-        client.getRTCMediaKeys("conn_00000000000000000000000000")
         client.getRTCConnection("conn_00000000000000000000000000")
         client.revokeRTCConnection("conn_00000000000000000000000000", idempotencyKey = "revoke-key-00001")
         client.execute(OneSayOperationId.GET_CURRENT_USER)
@@ -295,7 +294,7 @@ class OneSayControlClientTest {
             idempotencyKey = "rpc-methods-0001",
         )
 
-        assertEquals(7, captured.size)
+        assertEquals(6, captured.size)
         for ((url, headers) in captured) {
             assertNull(
                 headers[OneSaySpecMetadata.REGISTRY_DIGEST_HEADER],
@@ -303,11 +302,20 @@ class OneSayControlClientTest {
             )
         }
 
-        // Unserved V7 protocol MUST also omit OneSay-Registry-Digest even on declaring operations.
+        // getRTCMediaKeys admits OneSay-Registry-Digest (Protocol 7 generation view declaration).
+        client.getRTCMediaKeys("conn_00000000000000000000000000")
+        assertEquals(
+            OneSayContractProtocol.V6.registryDigest,
+            captured.last().second[OneSaySpecMetadata.REGISTRY_DIGEST_HEADER],
+        )
+
+        // An unserved protocol (the newest one, provisional: V8 while V5, V6 and V7 are served) MUST also omit
+        // OneSay-Registry-Digest even on declaring operations.
+        val unservedProtocol = OneSayContractProtocol.entries.last { !it.served }
         val v7Client = OneSayControlClient(
             config = OneSayControlConfig(
                 auth = OneSayAuthConfig.StaticBearer("user-token-short"),
-                contractProtocol = OneSayContractProtocol.V7,
+                contractProtocol = unservedProtocol,
             ),
             transport = OneSayHttpTransport { req ->
                 captured.add(req.url to req.headers)
@@ -321,11 +329,11 @@ class OneSayControlClientTest {
         )
         assertNull(captured.last().second[OneSaySpecMetadata.REGISTRY_DIGEST_HEADER])
 
-        // Operations requiring served minimum protocol >= 6 fall back to served V6 when configured with unserved V7.
+        // Operations requiring served minimum protocol >= 6 fall back to served V6 when configured with an unserved protocol.
         val v7ConsentClient = OneSayControlClient(
             config = OneSayControlConfig(
                 auth = OneSayAuthConfig.Anonymous,
-                contractProtocol = OneSayContractProtocol.V7,
+                contractProtocol = unservedProtocol,
             ),
             transport = OneSayHttpTransport { req ->
                 captured.add(req.url to req.headers)

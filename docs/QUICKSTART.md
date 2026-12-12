@@ -13,10 +13,10 @@ Connect an Android app to a OneSay AI Agent voice call using unmodified LiveKit 
 
 ## 1. Include the SDK via Gradle composite build
 
-Clone `v0.1.0` beside your Android project:
+Clone `v0.2.0` beside your Android project:
 
 ```bash
-git clone --branch v0.1.0 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.0 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
 Include the repository in your app's `settings.gradle.kts` and add the dependencies in `build.gradle.kts`:
@@ -29,9 +29,9 @@ includeBuild("../onesay-android-sdk")
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.1.0")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.1.0")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.1.0")
+    implementation("com.onesay.sdk:onesay-control:0.2.0")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.0")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.0")
     implementation("io.livekit:livekit-android-compose-components:2.4.2")
 }
 ```

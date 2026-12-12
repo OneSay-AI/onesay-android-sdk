@@ -38,10 +38,10 @@ Add OneSay realtime voice and hardware companion workflows to Android and Kotlin
 
 ## Installation
 
-Version `v0.1.0` is distributed as a pre-release multi-module source repository on GitHub (not yet published to Maven Central). Clone tag `v0.1.0` over HTTPS and include it in your Android project via Gradle composite builds:
+Version `v0.2.0` is distributed as a pre-release multi-module source repository on GitHub (not yet published to Maven Central). Clone tag `v0.2.0` over HTTPS and include it in your Android project via Gradle composite builds:
 
 ```bash
-git clone --branch v0.1.0 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.0 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
 In your app's `settings.gradle.kts`:
@@ -54,9 +54,9 @@ Then declare module dependencies in your app's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.1.0")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.1.0")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.1.0")
+    implementation("com.onesay.sdk:onesay-control:0.2.0")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.0")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.0")
 }
 ```
 

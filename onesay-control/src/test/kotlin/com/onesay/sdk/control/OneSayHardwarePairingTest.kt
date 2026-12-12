@@ -148,7 +148,8 @@ class OneSayHardwarePairingTest {
             }
         """.trimIndent()
 
-        // Also verify a client configured with served V6 succeeds without throwing AND omits unserved V7 digest (avoiding HTTP 409).
+        // Also verify a client configured with served V6 succeeds without throwing AND omits the digest on the protocol 7 pairing
+        // operations (V6 is below their protocol, so it never declares V6 on them; avoiding HTTP 409 when the operation gate is on).
         val cleanClient = OneSayControlClient(
             config = OneSayControlConfig(
                 auth = OneSayAuthConfig.StaticBearer("user-bearer-short"),
@@ -170,7 +171,7 @@ class OneSayHardwarePairingTest {
         assertTrue(requests.last().url.endsWith("?user_code=ABC234"))
         assertNull(
             requests.last().headers[OneSaySpecMetadata.REGISTRY_DIGEST_HEADER],
-            "Unserved V7 pairing lookup must omit OneSay-Registry-Digest to avoid HTTP 409",
+            "A V6 client's protocol 7 pairing lookup must omit OneSay-Registry-Digest to avoid HTTP 409",
         )
 
         val claim = cleanClient.claimDevicePairing(

@@ -13,10 +13,10 @@
 
 ## 1. 通过Gradle复合构建引入SDK
 
-在Android项目旁克隆`v0.1.0`标签：
+在Android项目旁克隆`v0.2.0`标签：
 
 ```bash
-git clone --branch v0.1.0 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.0 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
 在应用工程的`settings.gradle.kts`中引入仓库，并在`build.gradle.kts`中添加依赖：
@@ -29,9 +29,9 @@ includeBuild("../onesay-android-sdk")
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.1.0")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.1.0")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.1.0")
+    implementation("com.onesay.sdk:onesay-control:0.2.0")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.0")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.0")
     implementation("io.livekit:livekit-android-compose-components:2.4.2")
 }
 ```

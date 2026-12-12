@@ -815,7 +815,7 @@ class OneSayControlClient(
 
         /**
          * Public operations that admit `OneSay-Registry-Digest` protocol view declarations.
-         * Operations outside this set (such as `getRTCMediaKeys`, `getRTCConnection`,
+         * Operations outside this set (such as `getRTCConnection`,
          * `revokeRTCConnection`, `getCurrentUser`, `createRoom`) reject the header with HTTP 400.
          */
         val CONTRACT_PROTOCOL_DECLARATION_OPERATION_IDS: Set<String> = setOf(
@@ -854,6 +854,7 @@ class OneSayControlClient(
             "getPayOrder",
             "getProjectDeviceConfiguration",
             "getPublishedCatalog",
+            "getRTCMediaKeys",
             "getVoiceWidget",
             "getVoiceWidgetPublicConfig",
             "getWebhookEndpoint",

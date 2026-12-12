@@ -1,4 +1,4 @@
-// Generated from OneSay canonical specs (SHA-256: b490e97693f43980d10ce8b0c3d2f4725f34b5d8b5a480b7131ee0d18791e64f). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
 package com.onesay.sdk.control.generated
 
 import kotlinx.serialization.SerialName
@@ -364,24 +364,39 @@ data class RTCMediaKeyEntry(
     val key: String,
 )
 
+/** Source schema: RTCMediaKeyGeneration */
+@Serializable
+data class RTCMediaKeyGeneration(
+    @SerialName("key_generation")
+    val keyGeneration: Long,
+    @SerialName("key_index")
+    val keyIndex: Int,
+    @SerialName("key")
+    val key: String,
+)
+
 /** Source schema: RTCMediaKeySender */
 @Serializable
 data class RTCMediaKeySender(
     @SerialName("publisher_identity")
     val publisherIdentity: String,
     @SerialName("keys")
-    val keys: List<RTCMediaKeyEntry>,
+    val keys: List<RTCMediaKeyEntry>? = null,
+    @SerialName("current_key")
+    val currentKey: RTCMediaKeyGeneration? = null,
 )
 
 /** Source schema: RTCMediaKeyReceiver */
 @Serializable
 data class RTCMediaKeyReceiver(
     @SerialName("publication_id")
-    val publicationId: String,
+    val publicationId: String? = null,
     @SerialName("publisher_identity")
     val publisherIdentity: String,
     @SerialName("keys")
-    val keys: List<RTCMediaKeyEntry>,
+    val keys: List<RTCMediaKeyEntry>? = null,
+    @SerialName("current_key")
+    val currentKey: RTCMediaKeyGeneration? = null,
 )
 
 /** Source schema: RTCMediaKeysResource */
@@ -393,12 +408,14 @@ data class RTCMediaKeysResource(
     val connectionGeneration: Long,
     @SerialName("media_encryption")
     val mediaEncryption: String,
+    @SerialName("key_model")
+    val keyModel: String? = null,
     @SerialName("root_version")
     val rootVersion: String,
     @SerialName("issued_at")
     val issuedAt: String,
     @SerialName("expires_at")
-    val expiresAt: String,
+    val expiresAt: String? = null,
     @SerialName("sender")
     val sender: RTCMediaKeySender? = null,
     @SerialName("receivers")

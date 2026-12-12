@@ -92,11 +92,11 @@ class OneSayE2EEKeyPoller(
         val senderPlanned = ArrayList<PlannedKey>()
         try {
             for (receiver in resource.receivers) {
-                receiverPlanned.addAll(planKeys(receiver.publisherIdentity, receiver.keys))
+                receiverPlanned.addAll(planKeys(receiver.publisherIdentity, receiver.keys.orEmpty()))
             }
             val sender = resource.sender
             if (sender != null) {
-                senderPlanned.addAll(planKeys(sender.publisherIdentity, sender.keys))
+                senderPlanned.addAll(planKeys(sender.publisherIdentity, sender.keys.orEmpty()))
             }
 
             // Receivers may install current and upcoming epoch keys immediately.

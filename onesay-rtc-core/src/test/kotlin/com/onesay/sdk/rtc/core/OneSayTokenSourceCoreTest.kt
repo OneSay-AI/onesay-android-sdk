@@ -300,7 +300,6 @@ class OneSayTokenSourceCoreTest {
             config = OneSayTokenSourceConfig.Device(
                 tokenProvider = { "device-bearer-token" },
                 deviceId = "dev_00000000000000000000000000",
-                agentProfile = "xibao",
                 initialIdempotencyKey = "dev-base-key-01",
             ),
             transport = OneSayHttpTransport { req ->
@@ -327,6 +326,10 @@ class OneSayTokenSourceCoreTest {
         assertEquals(jwt, first.participantToken)
         assertEquals("dev-base-key-01", requests[0].headers[OneSaySpecMetadata.IDEMPOTENCY_KEY_HEADER])
         assertEquals("dev-base-key-01:ready-1", requests[1].headers[OneSaySpecMetadata.IDEMPOTENCY_KEY_HEADER])
+        // The Device mode's default agent profile is call, the Environment's realtime Agent (the one profile OneSay offers).
+        val startBody = Json.parseToJsonElement(requests[0].body!!.toString(Charsets.UTF_8)).jsonObject
+        assertEquals("call", startBody["agent_profile"]?.jsonPrimitive?.content)
+        assertEquals(OneSayTokenSourceConfig.DEFAULT_DEVICE_AGENT_PROFILE, startBody["agent_profile"]?.jsonPrimitive?.content)
 
         val second = source.fetch(isRejoin = true)
         assertEquals(jwt, second.participantToken)
@@ -580,7 +583,7 @@ class OneSayTokenSourceCoreTest {
             config = OneSayTokenSourceConfig.Device(
                 tokenProvider = { "device-bearer-token" },
                 deviceId = "dev_00000000000000000000000000",
-                agentProfile = "xibao",
+                agentProfile = "call",
             ),
             transport = OneSayHttpTransport {
                 OneSayHttpResponse(
@@ -598,7 +601,7 @@ class OneSayTokenSourceCoreTest {
             config = OneSayTokenSourceConfig.Device(
                 tokenProvider = { "device-bearer-token" },
                 deviceId = "dev_00000000000000000000000000",
-                agentProfile = "xibao",
+                agentProfile = "call",
             ),
             transport = OneSayHttpTransport {
                 val payload = """

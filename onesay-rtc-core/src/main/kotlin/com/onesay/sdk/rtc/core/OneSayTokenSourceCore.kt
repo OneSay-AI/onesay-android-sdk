@@ -123,7 +123,7 @@ sealed interface OneSayTokenSourceConfig {
         override val environment: OneSayEnvironment = OneSayEnvironment.Production,
         val tokenProvider: OneSayTokenProvider,
         val deviceId: String,
-        val agentProfile: String,
+        val agentProfile: String = DEFAULT_DEVICE_AGENT_PROFILE,
         val sourceId: String? = null,
         val initialIdempotencyKey: String? = null,
         val maxPreparationAttempts: Int = DEFAULT_MAX_PREPARATION_ATTEMPTS,
@@ -143,6 +143,12 @@ sealed interface OneSayTokenSourceConfig {
 
     companion object {
         const val DEFAULT_MAX_PREPARATION_ATTEMPTS: Int = 20
+
+        /**
+         * The default agent profile for Mode C device-initiated calls: `call`, the Environment's realtime Agent, the one
+         * profile OneSay offers. The service refuses any other profile with `resource_not_found`.
+         */
+        const val DEFAULT_DEVICE_AGENT_PROFILE: String = "call"
 
         private fun validateDisplayName(name: String) {
             if (name.isBlank() || name.length > 64 || name.any { it.code < 0x20 || it.code == 0x7F }) {

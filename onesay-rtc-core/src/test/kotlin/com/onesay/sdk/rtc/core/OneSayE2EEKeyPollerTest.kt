@@ -288,7 +288,7 @@ class OneSayE2EEKeyPollerTest {
             base.copy(
                 receivers = listOf(
                     base.receivers.single().copy(
-                        keys = listOf(base.receivers.single().keys.single().copy(keyIndex = 9)),
+                        keys = listOf(requireNotNull(base.receivers.single().keys).single().copy(keyIndex = 9)),
                     ),
                 ),
             )
