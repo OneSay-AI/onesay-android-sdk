@@ -1,4 +1,4 @@
-// Generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 678c54d4c06dfe7db4c5d11409c624c0a33413ab2b4f1641c927b83c2187f71a). DO NOT EDIT.
 package com.onesay.sdk.control.generated
 
 import kotlinx.serialization.SerialName
@@ -509,6 +509,8 @@ data class DeviceSummary(
     val lastSeenAt: String? = null,
     @SerialName("revoked_at")
     val revokedAt: String? = null,
+    @SerialName("call_setup")
+    val callSetup: JsonObject? = null,
 )
 
 /** Source schema: DevicePageEnvelope */
@@ -622,11 +624,13 @@ data class DevicePairingStartRequest(
     @SerialName("model")
     val model: String,
     @SerialName("gateway_host")
-    val gatewayHost: String,
+    val gatewayHost: String? = null,
     @SerialName("firmware_version")
     val firmwareVersion: String? = null,
     @SerialName("hardware_variant")
     val hardwareVariant: String? = null,
+    @SerialName("application_type")
+    val applicationType: String? = null,
 )
 
 /** Source schema: DevicePairingSessionResource */
@@ -722,6 +726,8 @@ data class DevicePairingLookupResource(
     val sessionId: String,
     @SerialName("status")
     val status: String,
+    @SerialName("application_type")
+    val applicationType: String? = null,
     @SerialName("board_family")
     val boardFamily: String,
     @SerialName("hardware_short_id")

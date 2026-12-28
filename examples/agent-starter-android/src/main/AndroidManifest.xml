@@ -21,11 +21,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Android 14+ microphone foreground service declaration for active voice calls. -->
+        <!-- Android 14+ microphone foreground service declaration for active voice calls. stopWithTask ends the
+             service when the user removes the app's task, as a second guard beside the call screen's own stop. -->
         <service
             android:name=".VoiceCallForegroundService"
             android:exported="false"
-            android:foregroundServiceType="microphone" />
+            android:foregroundServiceType="microphone"
+            android:stopWithTask="true" />
 
     </application>
 </manifest>

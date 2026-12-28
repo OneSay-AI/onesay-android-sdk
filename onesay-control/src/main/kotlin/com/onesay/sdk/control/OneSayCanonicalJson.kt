@@ -36,8 +36,11 @@ object OneSayCanonicalJson {
     }
 
     fun encodeJsonString(rawJson: String): String {
+        // The parser's message quotes the input ("JSON input: ..."), so only its class name is kept.
         val parsed = runCatching { strictParser.parseToJsonElement(rawJson) }.getOrElse { cause ->
-            throw OneSayException.invalidArgument("Invalid JSON input for canonicalization: ${cause.message}")
+            throw OneSayException.invalidArgument(
+                "Invalid JSON input for canonicalization (${cause.javaClass.simpleName}).",
+            )
         }
         return encode(parsed)
     }

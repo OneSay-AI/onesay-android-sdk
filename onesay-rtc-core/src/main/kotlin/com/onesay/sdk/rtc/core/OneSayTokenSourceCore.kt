@@ -4,6 +4,7 @@ import com.onesay.sdk.control.JvmHttpUrlConnectionTransport
 import com.onesay.sdk.control.OneSayAuthConfig
 import com.onesay.sdk.control.OneSayControlClient
 import com.onesay.sdk.control.OneSayControlConfig
+import com.onesay.sdk.control.OneSayE2ee
 import com.onesay.sdk.control.OneSayException
 import com.onesay.sdk.control.OneSayHttpTransport
 import com.onesay.sdk.control.OneSayIdempotency
@@ -420,6 +421,10 @@ class OneSayTokenSourceCore(
     private suspend fun fetchAuthenticated(
         authConfig: OneSayTokenSourceConfig.Authenticated,
     ): OneSayTokenResponse {
+        // An E2EE call is refused here, before a token is asked for and before any request is sent.
+        if (authConfig.mediaEncryption == "e2ee") {
+            OneSayE2ee.ensureSupported()
+        }
         val baseKey = nextBaseIdempotencyKey(
             initialKey = authConfig.initialIdempotencyKey,
             preserveForDelegation = authConfig.delegationId != null,

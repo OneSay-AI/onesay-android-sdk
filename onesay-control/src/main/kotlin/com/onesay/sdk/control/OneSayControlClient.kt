@@ -544,6 +544,11 @@ class OneSayControlClient(
         maxResponseBytes: Int? = null,
         extraHeaders: Map<String, String> = emptyMap(),
     ): OneSayRawResponse {
+        // E2EE media calls are refused in this release (OneSayE2ee): no request for an encrypted Room connection
+        // leaves the client, whichever method built it, and no token is asked for.
+        if (operation == OneSayOperationId.CREATE_RTC_CONNECTION && bodyBytes != null && OneSayE2ee.asksForEncryption(bodyBytes, json)) {
+            OneSayE2ee.ensureSupported()
+        }
         val descriptor = operation.descriptor
         val resolvedPath = resolvePath(descriptor.path, descriptor.pathParams, pathParams)
         val fullUrl = buildFullUrl(resolvedPath, query)
@@ -730,12 +735,7 @@ class OneSayControlClient(
         val parsed = runCatching {
             json.parseToJsonElement(raw.body.toString(Charsets.UTF_8))
         }.getOrElse { cause ->
-            throw OneSayException.responseInvalid(
-                message = "Control API response is not valid JSON.",
-                httpStatus = raw.statusCode,
-                requestId = raw.requestId,
-                cause = cause,
-            )
+            throw decodeFailure("Control API response is not valid JSON", raw, cause)
         }
         if (parsed !is JsonObject) {
             throw OneSayException.responseInvalid(
@@ -758,12 +758,7 @@ class OneSayControlClient(
         return runCatching {
             json.decodeFromString(deserializer, raw.body.toString(Charsets.UTF_8))
         }.getOrElse { cause ->
-            throw OneSayException.responseInvalid(
-                message = "Failed to decode Control API response: ${cause.message}",
-                httpStatus = raw.statusCode,
-                requestId = raw.requestId,
-                cause = cause,
-            )
+            throw decodeFailure("Failed to decode Control API response", raw, cause)
         }
     }
 
@@ -774,13 +769,21 @@ class OneSayControlClient(
     ): T = runCatching {
         json.decodeFromJsonElement(deserializer, element)
     }.getOrElse { cause ->
-        throw OneSayException.responseInvalid(
-            message = "Failed to decode Control API response payload: ${cause.message}",
+        throw decodeFailure("Failed to decode Control API response payload", raw, cause)
+    }
+
+    /**
+     * A response decoding failure with a fixed message and no chained cause. kotlinx.serialization
+     * appends the response text to its exception messages (`JSON input: ...`, the whole input below
+     * 200 characters, else about 60 characters around the error), and a response such as
+     * `getRTCMediaKeys` carries key material, so only the failure's class name is kept.
+     */
+    private fun decodeFailure(message: String, raw: OneSayRawResponse, cause: Throwable): OneSayException =
+        OneSayException.responseInvalid(
+            message = "$message (${cause.javaClass.simpleName}).",
             httpStatus = raw.statusCode,
             requestId = raw.requestId,
-            cause = cause,
         )
-    }
 
     private fun requireNonBlankParam(name: String, value: String) {
         if (value.isBlank()) {

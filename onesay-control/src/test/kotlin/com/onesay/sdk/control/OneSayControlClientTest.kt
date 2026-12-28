@@ -256,6 +256,69 @@ class OneSayControlClientTest {
     }
 
     @Test
+    fun `no request for an encrypted Room connection leaves the client, typed or generic, and no token is asked for`() = runTest {
+        val requests = mutableListOf<OneSayHttpRequest>()
+        var tokenProviderCalls = 0
+        val client = OneSayControlClient(
+            config = OneSayControlConfig(
+                auth = OneSayAuthConfig.Bearer {
+                    tokenProviderCalls += 1
+                    "user-token-short"
+                },
+            ),
+            transport = OneSayHttpTransport { req ->
+                requests.add(req)
+                OneSayHttpResponse(statusCode = 500, headers = emptyMap(), body = ByteArray(0))
+            },
+        )
+        assertFalse(OneSayE2ee.isSupported, "this release does not support E2EE media calls")
+
+        val typed = runCatching {
+            client.createRTCConnection(
+                request = RTCConnectionCreateRequest(
+                    roomId = "room_00000000000000000000000000",
+                    appSessionId = "appsess_00000000000000000000000000",
+                    mediaEncryption = "e2ee",
+                ),
+                idempotencyKey = "rtc-e2ee-request-key-0001",
+            )
+        }.exceptionOrNull() as? OneSayException
+        assertEquals("sdk.rtc_encryption", typed?.errorType)
+        assertEquals(false, typed?.isRetryable)
+
+        // The generic operation methods take any body; any value but "none" asks for encryption.
+        for (value in listOf("\"e2ee\"", "\"E2EE\"", "true")) {
+            val body = Json.parseToJsonElement(
+                """{"room_id":"room_00000000000000000000000000","app_session_id":"appsess_00000000000000000000000000","media_encryption":$value}""",
+            )
+            val generic = runCatching {
+                client.execute(operation = OneSayOperationId.CREATE_RTC_CONNECTION, body = body, idempotencyKey = "rtc-e2ee-request-key-0002")
+            }.exceptionOrNull() as? OneSayException
+            assertEquals("sdk.rtc_encryption", generic?.errorType, "execute with media_encryption=$value")
+            val genericJson = runCatching {
+                client.executeJson(operation = OneSayOperationId.CREATE_RTC_CONNECTION, body = body, idempotencyKey = "rtc-e2ee-request-key-0003")
+            }.exceptionOrNull() as? OneSayException
+            assertEquals("sdk.rtc_encryption", genericJson?.errorType, "executeJson with media_encryption=$value")
+        }
+
+        assertEquals(0, requests.size, "a request for an encrypted connection must not be sent")
+        assertEquals(0, tokenProviderCalls, "a request for an encrypted connection must not ask for a token")
+
+        // Without encryption the request goes out as before: absent, null and "none" all pass the gate.
+        for (value in listOf(null, "null", "\"none\"")) {
+            val field = if (value == null) "" else ""","media_encryption":$value"""
+            val body = Json.parseToJsonElement(
+                """{"room_id":"room_00000000000000000000000000","app_session_id":"appsess_00000000000000000000000000"$field}""",
+            )
+            val sent = runCatching {
+                client.execute(operation = OneSayOperationId.CREATE_RTC_CONNECTION, body = body, idempotencyKey = "rtc-plain-request-key-0001")
+            }.exceptionOrNull() as? OneSayException
+            assertEquals("sdk.http_transient", sent?.errorType, "media_encryption=$value reaches the transport (which answers 500 here)")
+        }
+        assertEquals(3, requests.size)
+    }
+
+    @Test
     fun `attaches OneSay-Registry-Digest ONLY on ContractProtocolDeclarationOperations with served protocols`() = runTest {
         val captured = mutableListOf<Pair<String, Map<String, String>>>()
         val client = OneSayControlClient(
@@ -352,6 +415,48 @@ class OneSayControlClientTest {
             OneSayContractProtocol.V6.registryDigest,
             captured.last().second[OneSaySpecMetadata.REGISTRY_DIGEST_HEADER],
         )
+    }
+
+    @Test
+    fun `response decoding errors carry no response text and no chained cause`() = runTest {
+        // Media key material (a public test vector) in a malformed getRTCMediaKeys response. kotlinx.serialization's
+        // decoding exception message ends with "JSON input: ..." (the whole input below 200 characters), so it must
+        // not surface.
+        val material = "SSVWP9wWLhNpDCF/+UuH3fomGgcWybftN6bqajUClKg="
+        val malformedBodies = listOf(
+            """{"data":{"receivers":[{"publisher_identity":"aaaa","current_key":{"key":"$material","key_generation":"x"}}]}}""",
+            """{"data":{"receivers":[{"current_key":{"key":"$material"""",
+        )
+        for (body in malformedBodies) {
+            val client = OneSayControlClient(
+                config = OneSayControlConfig(auth = OneSayAuthConfig.StaticBearer("user-short-lived-token")),
+                transport = OneSayHttpTransport {
+                    OneSayHttpResponse(200, mapOf(OneSaySpecMetadata.REQUEST_ID_HEADER to "req_decode"), body.toByteArray(Charsets.UTF_8))
+                },
+            )
+            val thrown = runCatching {
+                client.getRTCMediaKeys("conn_00000000000000000000000000")
+            }.exceptionOrNull() as? OneSayException
+
+            assertEquals("sdk.response_invalid", thrown?.errorType, body)
+            assertEquals(OneSayErrorCode.MESSAGE_INVALID, thrown?.errorCode)
+            assertEquals("req_decode", thrown?.requestId)
+            assertFalse(thrown?.isRetryable ?: true)
+            assertNull(thrown?.cause, "no chained cause carrying the response text")
+            val message = thrown?.message.orEmpty()
+            assertTrue(message.startsWith("Failed to decode Control API response ("), message)
+            assertFalse(message.contains("JSON input"), message)
+            for (start in 0..material.length - 8) {
+                assertFalse(message.contains(material.substring(start, start + 8)), message)
+            }
+        }
+
+        // Canonicalization refuses malformed caller JSON without quoting it.
+        val canonical = assertThrows(OneSayException::class.java) {
+            OneSayCanonicalJson.encodeJsonString("""{"value":"$material",""")
+        }
+        assertFalse(canonical.message.contains(material.substring(0, 8)), canonical.message)
+        assertNull(canonical.cause)
     }
 
     @Test

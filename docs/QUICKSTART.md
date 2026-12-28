@@ -13,32 +13,47 @@ Connect an Android app to a OneSay AI Agent voice call using unmodified LiveKit 
 
 ## 1. Include the SDK via Gradle composite build
 
-Clone `v0.2.0` beside your Android project:
+Clone `v0.2.1` beside your Android project:
 
 ```bash
-git clone --branch v0.2.0 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.1 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
-Include the repository in your app's `settings.gradle.kts` and add the dependencies in `build.gradle.kts`:
+Include the repository in your app's `settings.gradle.kts`, add JitPack for the one group LiveKit needs from it, and add the dependencies in `build.gradle.kts`:
 
 ```kotlin
 // settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        // LiveKit's Android SDK depends on com.github.davidliu:audioswitch, published on JitPack only.
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.davidliu") }
+        }
+    }
+}
 includeBuild("../onesay-android-sdk")
 ```
+
+Without JitPack, Gradle stops with `Could not find com.github.davidliu:audioswitch`. The SDK's own `settings.gradle.kts` declares the same repository for its modules; your app's file needs it because your app resolves LiveKit's dependencies too.
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.2.0")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.2.0")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.2.0")
+    implementation("com.onesay.sdk:onesay-control:0.2.1")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.1")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.1")
     implementation("io.livekit:livekit-android-compose-components:2.4.2")
 }
 ```
 
-## 2. Declare Android 14+ microphone permissions
+## 2. Declare the microphone permissions and run a foreground service
 
-Declare `RECORD_AUDIO`, `INTERNET`, `POST_NOTIFICATIONS`, and `FOREGROUND_SERVICE_MICROPHONE` in `AndroidManifest.xml`, and declare your call foreground service with `android:foregroundServiceType="microphone"` (see `examples/agent-starter-android/src/main/AndroidManifest.xml`).
+Declare `RECORD_AUDIO`, `INTERNET`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, and `FOREGROUND_SERVICE_MICROPHONE` in `AndroidManifest.xml`, and declare your call foreground service with `android:foregroundServiceType="microphone"` (see `examples/agent-starter-android/src/main/AndroidManifest.xml`).
+
+Declaring the service does not run it. Start it with `ContextCompat.startForegroundService(...)` when the user starts the call, while your app is visible and after the microphone permission was granted. Do not wait for the join's answer: Android refuses a microphone foreground service that is started from the background. Stop it when the join fails and when the call ends, after it has entered the foreground: the starter sends the service a stop command and keeps `stopService(...)` as the fallback. On Android 13 and later, ask for `POST_NOTIFICATIONS` at run time without making the call wait. The starter's `VoiceCallScreen.kt`, `VoiceCallForegroundService.kt` and `MainActivity.kt` show all of it.
 
 ## 3. Join a guest AI Agent call
 

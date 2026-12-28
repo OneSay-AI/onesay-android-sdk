@@ -13,32 +13,47 @@
 
 ## 1. 通过Gradle复合构建引入SDK
 
-在Android项目旁克隆`v0.2.0`标签：
+在Android项目旁克隆`v0.2.1`标签：
 
 ```bash
-git clone --branch v0.2.0 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.1 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
-在应用工程的`settings.gradle.kts`中引入仓库，并在`build.gradle.kts`中添加依赖：
+在应用工程的`settings.gradle.kts`中引入仓库，为LiveKit需要的那一个组配置JitPack，并在`build.gradle.kts`中添加依赖：
 
 ```kotlin
 // settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        // LiveKit Android SDK依赖com.github.davidliu:audioswitch，这个库只发布在JitPack上。
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.davidliu") }
+        }
+    }
+}
 includeBuild("../onesay-android-sdk")
 ```
+
+没有JitPack时，Gradle会报`Could not find com.github.davidliu:audioswitch`并停止。SDK自己的`settings.gradle.kts`已经为它的模块声明了同样的仓库；你的应用也要解析LiveKit的依赖，所以应用自己的文件同样需要它。
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.2.0")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.2.0")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.2.0")
+    implementation("com.onesay.sdk:onesay-control:0.2.1")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.1")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.1")
     implementation("io.livekit:livekit-android-compose-components:2.4.2")
 }
 ```
 
-## 2. 声明Android 14+麦克风权限
+## 2. 声明麦克风权限并运行前台服务
 
-在`AndroidManifest.xml`中声明`RECORD_AUDIO`、`INTERNET`、`POST_NOTIFICATIONS`与`FOREGROUND_SERVICE_MICROPHONE`，并将语音通话前台服务声明为`android:foregroundServiceType="microphone"`（参见`examples/agent-starter-android/src/main/AndroidManifest.xml`）。
+在`AndroidManifest.xml`中声明`RECORD_AUDIO`、`INTERNET`、`POST_NOTIFICATIONS`、`FOREGROUND_SERVICE`与`FOREGROUND_SERVICE_MICROPHONE`，并将语音通话前台服务声明为`android:foregroundServiceType="microphone"`（参见`examples/agent-starter-android/src/main/AndroidManifest.xml`）。
+
+只声明服务，它并不会运行。用户发起通话时，在应用可见且已获得麦克风权限的情况下，用`ContextCompat.startForegroundService(...)`启动它。不要等加入请求返回：Android不允许从后台启动麦克风前台服务。加入失败或通话结束时停止它，并且要等它进入前台之后再停：示例应用向服务发送停止命令，`stopService(...)`只作为后备。在Android 13及以上，运行时申请`POST_NOTIFICATIONS`，不要让通话等待结果。示例应用的`VoiceCallScreen.kt`、`VoiceCallForegroundService.kt`与`MainActivity.kt`演示了全部做法。
 
 ## 3. 加入访客AI Agent通话
 

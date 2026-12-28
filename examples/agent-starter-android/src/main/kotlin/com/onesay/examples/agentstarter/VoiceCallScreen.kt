@@ -1,5 +1,7 @@
 package com.onesay.examples.agentstarter
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.onesay.sdk.control.OneSayException
 import com.onesay.sdk.control.generated.OneSayEnvironment
 import com.onesay.sdk.control.generated.VisitorContentConsentDecisionInput
@@ -55,14 +59,19 @@ private data class ActiveVoiceCall(
  * Recreates [OneSayTokenSource] and [OneSayConsentStateMachine] cleanly for every new call after
  * hangup (`clearSecrets()`), and leaves all WebRTC connection timeouts and audio routing to stock
  * LiveKit.
+ *
+ * From the Start click to the end of the call it keeps [VoiceCallForegroundService] running, so that the
+ * microphone stays available when the app leaves the foreground or the screen turns off.
  */
 @Composable
 fun VoiceCallScreen(
     environment: OneSayEnvironment,
     hasMicPermission: Boolean,
     onRequestMicPermission: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val appContext = LocalContext.current.applicationContext
     var joinSecret by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("Android Guest") }
     var grantInitialConsent by remember { mutableStateOf(false) }
@@ -70,12 +79,35 @@ fun VoiceCallScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var activeCall by remember { mutableStateOf<ActiveVoiceCall?>(null) }
     var intentionalHangup by remember { mutableStateOf(false) }
+    var microphoneServiceRunning by remember { mutableStateOf(false) }
+    var serviceNotice by remember { mutableStateOf<String?>(null) }
+
+    // The microphone foreground service is started in the Start click, while this screen is visible, and
+    // stopped when the join fails or is cancelled and when the call ends. LiveKit's own sample starts its
+    // service when its call screen opens and stops it when the call is over (livekit/client-sdk-android
+    // v2.31.0, sample-app-common `CallViewModel`: start in `init`, stop in `onCleared`).
+    fun startMicrophoneService() {
+        if (microphoneServiceRunning) return
+        val refusal = startVoiceCallForegroundService(appContext)
+        if (refusal == null) {
+            microphoneServiceRunning = true
+        } else {
+            serviceNotice = refusal
+        }
+    }
+
+    fun stopMicrophoneService() {
+        if (!microphoneServiceRunning) return
+        microphoneServiceRunning = false
+        stopVoiceCallForegroundService(appContext)
+    }
 
     fun endCall(intentional: Boolean = true) {
         intentionalHangup = intentional
         val current = activeCall
         activeCall = null
         current?.tokenSource?.clearSecrets()
+        stopMicrophoneService()
     }
 
     DisposableEffect(Unit) {
@@ -117,6 +149,15 @@ fun VoiceCallScreen(
                         onRequestMicPermission()
                         return@Button
                     }
+                    // Ask for the notification permission (Android 13 and later). The call does not wait for
+                    // the answer: without it Android still runs the foreground service and only keeps its
+                    // notice out of the notification drawer.
+                    onRequestNotificationPermission()
+                    // Start the microphone service now, while this screen is visible. Android refuses a
+                    // microphone foreground service that is started from the background, and the join's answer
+                    // may come after the user has left the app or locked the screen.
+                    serviceNotice = null
+                    startMicrophoneService()
                     connecting = true
                     intentionalHangup = false
                     errorMessage = null
@@ -161,6 +202,7 @@ fun VoiceCallScreen(
                             errorMessage = t.message ?: "Unable to join voice call."
                         } finally {
                             connecting = false
+                            if (activeCall == null) stopMicrophoneService()
                         }
                     }
                 },
@@ -284,5 +326,55 @@ fun VoiceCallScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+
+        if (serviceNotice != null) {
+            Text(
+                text = serviceNotice!!,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+private const val MICROPHONE_SERVICE_REFUSED: String =
+    "Android did not let the microphone service start. The call goes on, but the microphone may stop " +
+        "when this app is not on screen. Keep the app open during the call."
+
+private fun voiceCallForegroundServiceIntent(context: Context): Intent =
+    Intent(context, VoiceCallForegroundService::class.java)
+
+/**
+ * Starts [VoiceCallForegroundService] the way LiveKit's sample starts its service: `startForegroundService`
+ * from Android 8 and `startService` below, which is what [ContextCompat.startForegroundService] does.
+ *
+ * Call it while the call screen is visible and after the microphone permission was granted: Android asks
+ * for both before a service may use the microphone, and refuses a start from the background. A refusal does
+ * not end the app. It comes back as a sentence for the user; `null` means that Android took the start.
+ */
+private fun startVoiceCallForegroundService(context: Context): String? {
+    return try {
+        ContextCompat.startForegroundService(context, voiceCallForegroundServiceIntent(context))
+        null
+    } catch (_: IllegalStateException) {
+        // Android 12 and later: ForegroundServiceStartNotAllowedException, when the app is not visible.
+        MICROPHONE_SERVICE_REFUSED
+    } catch (_: SecurityException) {
+        MICROPHONE_SERVICE_REFUSED
+    }
+}
+
+/**
+ * Stops the service by asking it to stop itself. Android ends an app whose service was started with
+ * `startForegroundService` and is stopped before it entered the foreground, and a join that fails at once
+ * would do that with `stopService`. The stop command is delivered after the start, so the service has
+ * entered the foreground when it stops. `stopService` is the fallback when Android does not take the command.
+ */
+private fun stopVoiceCallForegroundService(context: Context) {
+    val intent = voiceCallForegroundServiceIntent(context)
+    try {
+        context.startService(Intent(intent).setAction(VoiceCallForegroundService.ACTION_STOP))
+    } catch (_: IllegalStateException) {
+        context.stopService(intent)
     }
 }

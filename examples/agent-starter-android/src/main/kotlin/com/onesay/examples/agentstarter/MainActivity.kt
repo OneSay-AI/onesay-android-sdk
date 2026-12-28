@@ -2,6 +2,7 @@ package com.onesay.examples.agentstarter
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,8 +38,9 @@ import com.onesay.sdk.control.generated.OneSayEnvironment
  * Jetpack Compose starter modeled directly on `livekit-examples/agent-starter-android`.
  *
  * Uses stock LiveKit `RoomScope`, `rememberVoiceAssistant()`, `VoiceAssistantBarVisualizer`,
- * and `OneSayTokenSource`. LiveKit's stock `AudioSwitchHandler` owns Android audio routing,
- * hardware AEC, and audio focus automatically.
+ * and `OneSayTokenSource`. LiveKit's stock `AudioSwitchHandler` owns Android audio routing and
+ * audio focus. Echo cancellation is WebRTC's, as LiveKit sets it up: below Android 10 LiveKit
+ * leaves the device's hardware echo canceller off and WebRTC's software one runs.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +72,13 @@ fun OneSayStarterApp() {
     ) { granted ->
         hasMicPermission = granted
     }
+
+    // The notification permission exists from Android 13. Its answer changes nothing in the call: when it is
+    // refused, Android still runs the microphone foreground service and only keeps its notice out of the
+    // notification drawer.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
 
     val environment: OneSayEnvironment = remember(customBaseUrl) {
         val trimmed = customBaseUrl.trim()
@@ -135,6 +144,14 @@ fun OneSayStarterApp() {
                     hasMicPermission = hasMicPermission,
                     onRequestMicPermission = {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                    onRequestNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
                     },
                 )
                 else -> HardwarePairingScreen(

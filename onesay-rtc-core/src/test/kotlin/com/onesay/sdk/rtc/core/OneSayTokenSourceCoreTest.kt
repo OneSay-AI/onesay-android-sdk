@@ -1,6 +1,7 @@
 package com.onesay.sdk.rtc.core
 
 import com.onesay.sdk.control.JvmHttpUrlConnectionTransport
+import com.onesay.sdk.control.OneSayE2ee
 import com.onesay.sdk.control.OneSayException
 import com.onesay.sdk.control.OneSayHttpRequest
 import com.onesay.sdk.control.OneSayHttpResponse
@@ -237,6 +238,102 @@ class OneSayTokenSourceCoreTest {
         )
         val mismatchErr = runCatching { mismatchSource.fetch() }.exceptionOrNull() as? OneSayException
         assertEquals("sdk.response_invalid", mismatchErr?.errorType)
+    }
+
+    @Test
+    fun `Authenticated mode refuses an e2ee join with a non-retryable rtc_encryption error before a token is asked for or a request is sent`() = runTest {
+        val requests = mutableListOf<OneSayHttpRequest>()
+        var tokenProviderCalls = 0
+        val source = OneSayTokenSourceCore(
+            config = OneSayTokenSourceConfig.Authenticated(
+                tokenProvider = {
+                    tokenProviderCalls += 1
+                    "user-access-token"
+                },
+                roomId = "room_00000000000000000000000000",
+                appSessionId = "appsess_00000000000000000000000000",
+                mediaEncryption = "e2ee",
+                initialIdempotencyKey = "e2ee-base-key-01",
+            ),
+            transport = OneSayHttpTransport { req ->
+                requests.add(req)
+                OneSayHttpResponse(500, emptyMap(), ByteArray(0))
+            },
+        )
+
+        assertFalse(OneSayE2ee.isSupported, "this release does not support E2EE media calls")
+        // The refusal does not wear off: the second try and a rejoin are refused the same way.
+        for (isRejoin in listOf(false, false, true)) {
+            val error = runCatching { source.fetch(isRejoin = isRejoin) }.exceptionOrNull() as? OneSayException
+            assertEquals("sdk.rtc_encryption", error?.errorType, "isRejoin=$isRejoin")
+            assertEquals(false, error?.isRetryable)
+            assertTrue(error?.message?.contains("not supported in this release") == true, "the refusal says why: ${error?.message}")
+        }
+        assertEquals(0, requests.size, "an E2EE join must not send any request")
+        assertEquals(0, tokenProviderCalls, "an E2EE join must not ask for a token")
+
+        // No other spelling slips past the gate: the configuration takes "e2ee" or nothing.
+        for (other in listOf("E2EE", " e2ee ", "none", "")) {
+            val refused = runCatching {
+                OneSayTokenSourceConfig.Authenticated(
+                    tokenProvider = { "user-access-token" },
+                    roomId = "room_00000000000000000000000000",
+                    appSessionId = "appsess_00000000000000000000000000",
+                    mediaEncryption = other,
+                )
+            }.exceptionOrNull() as? OneSayException
+            assertEquals("sdk.invalid_argument", refused?.errorType, "mediaEncryption=\"$other\"")
+        }
+    }
+
+    @Test
+    fun `Authenticated mode without mediaEncryption joins as before and sends no media_encryption`() = runTest {
+        val requests = mutableListOf<OneSayHttpRequest>()
+        val jwt = buildTestJwt("""{"sub":"usr-1","exp":1}""")
+        val readyBody = """
+            {
+              "data": {
+                "connection_id": "conn_00000000000000000000000000",
+                "room_id": "room_00000000000000000000000000",
+                "participant_id": "part_00000000000000000000000000",
+                "app_session_id": "appsess_00000000000000000000000000",
+                "service_kind": "livekit",
+                "connection_generation": 2,
+                "state": "prepared",
+                "expires_at": "1970-01-01T00:00:01Z",
+                "connection_material": {
+                  "type": "livekit.v1",
+                  "server_url": "wss://realtime.onesay.com",
+                  "access_token": "$jwt",
+                  "expires_at": "1970-01-01T00:00:01Z"
+                },
+                "capabilities": {
+                  "audio": true,
+                  "data_packets": true,
+                  "data_tracks": true,
+                  "e2ee": false
+                }
+              }
+            }
+        """.trimIndent()
+        val source = OneSayTokenSourceCore(
+            config = OneSayTokenSourceConfig.Authenticated(
+                tokenProvider = { "user-access-token" },
+                roomId = "room_00000000000000000000000000",
+                appSessionId = "appsess_00000000000000000000000000",
+                initialIdempotencyKey = "plain-base-key-01",
+            ),
+            transport = OneSayHttpTransport { req ->
+                requests.add(req)
+                OneSayHttpResponse(201, emptyMap(), readyBody.toByteArray(Charsets.UTF_8))
+            },
+        )
+
+        val token = source.fetch()
+        assertEquals(jwt, token.participantToken)
+        assertEquals(1, requests.size, "a call without E2EE is admitted with one request, as before")
+        val body = Json.parseToJsonElement(requests[0].body!!.toString(Charsets.UTF_8)).jsonObject
+        assertTrue(body["media_encryption"] == null || body["media_encryption"].toString() == "null", "no media_encryption is sent: $body")
     }
 
     @Test

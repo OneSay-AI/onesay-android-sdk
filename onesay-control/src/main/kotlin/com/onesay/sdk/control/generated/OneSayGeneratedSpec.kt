@@ -1,16 +1,16 @@
-// Generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 678c54d4c06dfe7db4c5d11409c624c0a33413ab2b4f1641c927b83c2187f71a). DO NOT EDIT.
 package com.onesay.sdk.control.generated
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 object OneSaySpecMetadata {
-    const val SPEC_SHA256: String = "57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa"
-    const val CURRENT_CONTRACT_PROTOCOL: Int = 8
+    const val SPEC_SHA256: String = "678c54d4c06dfe7db4c5d11409c624c0a33413ab2b4f1641c927b83c2187f71a"
+    const val CURRENT_CONTRACT_PROTOCOL: Int = 10
     const val SDK_CONTRACT_PROTOCOL: Int = 5
-    val SERVED_CONTRACT_PROTOCOLS: List<Int> = listOf(5, 6, 7, 8)
+    val SERVED_CONTRACT_PROTOCOLS: List<Int> = listOf(5, 6, 7, 8, 9, 10)
     const val OPERATION_COUNT: Int = 197
-    const val ERROR_CODE_COUNT: Int = 104
+    const val ERROR_CODE_COUNT: Int = 112
     const val REGISTRY_DIGEST_HEADER: String = "OneSay-Registry-Digest"
     const val IDEMPOTENCY_KEY_HEADER: String = "Idempotency-Key"
     const val DELEGATION_ID_HEADER: String = "OneSay-Delegation-Id"
@@ -60,10 +60,12 @@ enum class OneSayContractProtocol(
     V6(6, "a4c96fea09f5a2f0b9dd7587208f2d85a7c51db65a6b53a283a3960d8460c24b", true),
     V7(7, "24a36dbdc049996010ac0bfe5a209967d9f23dc7f7915a7f979363eb9f1fedd5", true),
     V8(8, "4f49b0e27f0fd7c3e158ea8b64a6b3225de862aed4745483342ffbc789b60227", true),
-    V9(9, "d2bd7f222d5bf98468c4a02c6802a85e4b1695964ab0052af34eb08314c223e5", false);
+    V9(9, "7aafc612011dbf95ff651fcc81d7dd503045184d02ed2342c75f7d4fc177285b", true),
+    V10(10, "b3f1e7772a569b71650ce0c1c1486f4eb34395c8e16430a05ead76a56cd62432", true),
+    V11(11, "fc4b74b9e81c491308aed3c25abab7abc3a025b086b4020b590796005fc9290e", false);
 
     companion object {
-        val CURRENT: OneSayContractProtocol = V8
+        val CURRENT: OneSayContractProtocol = V10
         val SDK_DEFAULT: OneSayContractProtocol = V5
 
         fun fromProtocol(protocol: Int): OneSayContractProtocol? =
@@ -78,6 +80,8 @@ enum class OneSayErrorCode(
     val retryable: Boolean,
     val category: String,
 ) {
+    @SerialName("acl_list_full")
+    ACL_LIST_FULL("acl_list_full", 409, false, "resource"),
     @SerialName("agent_busy")
     AGENT_BUSY("agent_busy", 409, true, "resource"),
     @SerialName("agent_control_timeout")
@@ -138,6 +142,8 @@ enum class OneSayErrorCode(
     CAPABILITY_REVISION_CONFLICT("capability_revision_conflict", 409, false, "resource"),
     @SerialName("capacity_busy")
     CAPACITY_BUSY("capacity_busy", 429, true, "quota_rate"),
+    @SerialName("capacity_exceeded")
+    CAPACITY_EXCEEDED("capacity_exceeded", 409, false, "resource"),
     @SerialName("catalog_draft_stale")
     CATALOG_DRAFT_STALE("catalog_draft_stale", 409, false, "resource"),
     @SerialName("client_audio_capture_failed")
@@ -196,10 +202,18 @@ enum class OneSayErrorCode(
     HEARTBEAT_TIMEOUT("heartbeat_timeout", 408, true, "protocol"),
     @SerialName("idempotency_conflict")
     IDEMPOTENCY_CONFLICT("idempotency_conflict", 409, false, "request"),
+    @SerialName("memory_backend_unavailable")
+    MEMORY_BACKEND_UNAVAILABLE("memory_backend_unavailable", 422, false, "validation"),
+    @SerialName("memory_config_invalid")
+    MEMORY_CONFIG_INVALID("memory_config_invalid", 422, false, "validation"),
+    @SerialName("memory_config_unsupported")
+    MEMORY_CONFIG_UNSUPPORTED("memory_config_unsupported", 422, false, "validation"),
     @SerialName("message_id_conflict")
     MESSAGE_ID_CONFLICT("message_id_conflict", 409, false, "protocol"),
     @SerialName("message_invalid")
     MESSAGE_INVALID("message_invalid", 400, false, "protocol"),
+    @SerialName("no_active_turn")
+    NO_ACTIVE_TURN("no_active_turn", 409, false, "resource"),
     @SerialName("no_speech")
     NO_SPEECH("no_speech", 422, false, "task_provider"),
     @SerialName("oauth_client_not_allowed")
@@ -252,6 +266,8 @@ enum class OneSayErrorCode(
     RESUME_STATE_EXPIRED("resume_state_expired", 410, false, "protocol"),
     @SerialName("room_closed")
     ROOM_CLOSED("room_closed", 409, false, "resource"),
+    @SerialName("sandbox_not_configured")
+    SANDBOX_NOT_CONFIGURED("sandbox_not_configured", 503, false, "resource"),
     @SerialName("sequence_gap")
     SEQUENCE_GAP("sequence_gap", 409, true, "protocol"),
     @SerialName("service_unavailable")
@@ -282,6 +298,8 @@ enum class OneSayErrorCode(
     TOKEN_EXPIRED("token_expired", 401, false, "authentication"),
     @SerialName("token_invalid")
     TOKEN_INVALID("token_invalid", 401, false, "authentication"),
+    @SerialName("unsupported_content")
+    UNSUPPORTED_CONTENT("unsupported_content", 409, false, "request"),
     @SerialName("usage_pipeline_unavailable")
     USAGE_PIPELINE_UNAVAILABLE("usage_pipeline_unavailable", 503, true, "quota_rate"),
     @SerialName("visitor_busy")
@@ -756,7 +774,7 @@ object OneSayOperationRegistry {
         OneSayOperationId.AUTHORIZE_INTEGRATION_CONNECTION to OneSayOperationDescriptor(OneSayOperationId.AUTHORIZE_INTEGRATION_CONNECTION, OneSayHttpMethod.POST, "/v1/integration-connections/{integration_connection_id}/authorize", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("integration_connection_id"), emptyList(), "Complete a pending integration connection with the provider's authorization code"),
         OneSayOperationId.CANCEL_MERCHANT_ORDER to OneSayOperationDescriptor(OneSayOperationId.CANCEL_MERCHANT_ORDER, OneSayHttpMethod.POST, "/v1/merchant-orders/{merchant_order_id}/cancel", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("merchant_order_id"), emptyList(), "Cancel a Merchant Order"),
         OneSayOperationId.CANCEL_TASK to OneSayOperationDescriptor(OneSayOperationId.CANCEL_TASK, OneSayHttpMethod.POST, "/v1/tasks/{task_id}/cancel", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("task_id"), emptyList(), "Cancel one non-terminal Task"),
-        OneSayOperationId.CLAIM_DEVICE_PAIRING_SESSION to OneSayOperationDescriptor(OneSayOperationId.CLAIM_DEVICE_PAIRING_SESSION, OneSayHttpMethod.POST, "/v1/device-pairings/claim", 7, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Claim a pending hardware device pairing session"),
+        OneSayOperationId.CLAIM_DEVICE_PAIRING_SESSION to OneSayOperationDescriptor(OneSayOperationId.CLAIM_DEVICE_PAIRING_SESSION, OneSayHttpMethod.POST, "/v1/device-pairings/claim", 7, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Claim a pending device pairing session"),
         OneSayOperationId.CLEAR_AGENT_DEFINITION_BRAIN_SECRET to OneSayOperationDescriptor(OneSayOperationId.CLEAR_AGENT_DEFINITION_BRAIN_SECRET, OneSayHttpMethod.DELETE, "/v1/agent-definitions/{agent_definition_id}/brain-secret", 6, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, false, listOf("agent_definition_id"), emptyList(), "Clear Agent Definition brain secret"),
         OneSayOperationId.CLOSE_APP_SESSION to OneSayOperationDescriptor(OneSayOperationId.CLOSE_APP_SESSION, OneSayHttpMethod.POST, "/v1/app-sessions/{app_session_id}/close", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("app_session_id"), emptyList(), "closeAppSession"),
         OneSayOperationId.CLOSE_ROOM to OneSayOperationDescriptor(OneSayOperationId.CLOSE_ROOM, OneSayHttpMethod.POST, "/v1/rooms/{room_id}/close", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("room_id"), emptyList(), "Close a Room and terminalize its realtime children"),
@@ -773,7 +791,7 @@ object OneSayOperationRegistry {
         OneSayOperationId.CREATE_CREDENTIAL to OneSayOperationDescriptor(OneSayOperationId.CREATE_CREDENTIAL, OneSayHttpMethod.POST, "/v1/credentials", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Create a Service Principal credential"),
         OneSayOperationId.CREATE_DELEGATION to OneSayOperationDescriptor(OneSayOperationId.CREATE_DELEGATION, OneSayHttpMethod.POST, "/v1/delegations", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "createDelegation"),
         OneSayOperationId.CREATE_DEVICE to OneSayOperationDescriptor(OneSayOperationId.CREATE_DEVICE, OneSayHttpMethod.POST, "/v1/devices", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Draft createDevice"),
-        OneSayOperationId.CREATE_DEVICE_PAIRING_SESSION to OneSayOperationDescriptor(OneSayOperationId.CREATE_DEVICE_PAIRING_SESSION, OneSayHttpMethod.POST, "/v1/device-pairings", 7, OneSayAuthMode.ANONYMOUS, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Start a hardware device pairing session"),
+        OneSayOperationId.CREATE_DEVICE_PAIRING_SESSION to OneSayOperationDescriptor(OneSayOperationId.CREATE_DEVICE_PAIRING_SESSION, OneSayHttpMethod.POST, "/v1/device-pairings", 7, OneSayAuthMode.ANONYMOUS, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Start a device pairing session"),
         OneSayOperationId.CREATE_DEVICE_PROVISIONING_SESSION to OneSayOperationDescriptor(OneSayOperationId.CREATE_DEVICE_PROVISIONING_SESSION, OneSayHttpMethod.POST, "/v1/devices/{device_id}/provisioning-sessions", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("device_id"), emptyList(), "Draft createDeviceProvisioningSession"),
         OneSayOperationId.CREATE_INTEGRATION_CONNECTION to OneSayOperationDescriptor(OneSayOperationId.CREATE_INTEGRATION_CONNECTION, OneSayHttpMethod.POST, "/v1/integration-connections", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Start an integration connection to a provider"),
         OneSayOperationId.CREATE_MERCHANT_ORDER to OneSayOperationDescriptor(OneSayOperationId.CREATE_MERCHANT_ORDER, OneSayHttpMethod.POST, "/v1/merchant-orders", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Create a Merchant Order"),
@@ -869,7 +887,7 @@ object OneSayOperationRegistry {
         OneSayOperationId.LIST_DEVELOPER_LOGS to OneSayOperationDescriptor(OneSayOperationId.LIST_DEVELOPER_LOGS, OneSayHttpMethod.GET, "/v1/logs", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("cursor", "environment_id", "limit", "project_id"), "List safe Developer Logs in one Project Environment"),
         OneSayOperationId.LIST_DEVICES to OneSayOperationDescriptor(OneSayOperationId.LIST_DEVICES, OneSayHttpMethod.GET, "/v1/devices", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("cursor", "environment_id", "limit", "project_id"), "Draft listDevices"),
         OneSayOperationId.LIST_INBOX_BINDINGS to OneSayOperationDescriptor(OneSayOperationId.LIST_INBOX_BINDINGS, OneSayHttpMethod.GET, "/v1/inbox", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("environment_id", "project_id"), "List Inbox Bindings"),
-        OneSayOperationId.LIST_INTEGRATION_CONNECTIONS to OneSayOperationDescriptor(OneSayOperationId.LIST_INTEGRATION_CONNECTIONS, OneSayHttpMethod.GET, "/v1/integration-connections", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("cursor", "environment_id", "limit", "project_id"), "List the caller's integration connections"),
+        OneSayOperationId.LIST_INTEGRATION_CONNECTIONS to OneSayOperationDescriptor(OneSayOperationId.LIST_INTEGRATION_CONNECTIONS, OneSayHttpMethod.GET, "/v1/integration-connections", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("agent_definition_id", "application_id", "cursor", "environment_id", "limit", "project_id", "scope_kind"), "List the caller's integration connections"),
         OneSayOperationId.LIST_MERCHANT_ORDERS to OneSayOperationDescriptor(OneSayOperationId.LIST_MERCHANT_ORDERS, OneSayHttpMethod.GET, "/v1/merchant-orders", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("cursor", "environment_id", "limit", "project_id", "state"), "List Merchant Orders"),
         OneSayOperationId.LIST_MY_DEVICES to OneSayOperationDescriptor(OneSayOperationId.LIST_MY_DEVICES, OneSayHttpMethod.GET, "/v1/me/devices", 7, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("include_revoked"), "List canonical devices across the signed-in user's workspaces"),
         OneSayOperationId.LIST_ORGANIZATION_INVITATIONS to OneSayOperationDescriptor(OneSayOperationId.LIST_ORGANIZATION_INVITATIONS, OneSayHttpMethod.GET, "/v1/organizations/{organization_id}/invitations", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, listOf("organization_id"), listOf("cursor", "limit"), "List an Organization's member invitations"),
@@ -890,7 +908,7 @@ object OneSayOperationRegistry {
         OneSayOperationId.LOOKUP_DEVICE_PAIRING_SESSION to OneSayOperationDescriptor(OneSayOperationId.LOOKUP_DEVICE_PAIRING_SESSION, OneSayHttpMethod.GET, "/v1/device-pairings/lookup", 7, OneSayAuthMode.BEARER, OneSayIdempotencyMode.NONE, false, emptyList(), listOf("user_code"), "Look up a pending device pairing session by short user code"),
         OneSayOperationId.MARK_MERCHANT_ORDER_READY to OneSayOperationDescriptor(OneSayOperationId.MARK_MERCHANT_ORDER_READY, OneSayHttpMethod.POST, "/v1/merchant-orders/{merchant_order_id}/ready", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, false, listOf("merchant_order_id"), emptyList(), "Mark a Merchant Order Ready"),
         OneSayOperationId.OPEN_PAY_ORDER to OneSayOperationDescriptor(OneSayOperationId.OPEN_PAY_ORDER, OneSayHttpMethod.POST, "/v1/pay-orders", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Open a Pay Order"),
-        OneSayOperationId.POLL_DEVICE_PAIRING_SESSION to OneSayOperationDescriptor(OneSayOperationId.POLL_DEVICE_PAIRING_SESSION, OneSayHttpMethod.POST, "/v1/device-pairings/poll", 7, OneSayAuthMode.ANONYMOUS, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Poll a hardware device pairing session for one-shot credentials"),
+        OneSayOperationId.POLL_DEVICE_PAIRING_SESSION to OneSayOperationDescriptor(OneSayOperationId.POLL_DEVICE_PAIRING_SESSION, OneSayHttpMethod.POST, "/v1/device-pairings/poll", 7, OneSayAuthMode.ANONYMOUS, OneSayIdempotencyMode.REQUIRED, true, emptyList(), emptyList(), "Poll a device pairing session for one-shot credentials"),
         OneSayOperationId.PUBLISH_CATALOG to OneSayOperationDescriptor(OneSayOperationId.PUBLISH_CATALOG, OneSayHttpMethod.POST, "/v1/catalogs/{catalog_id}/publish", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("catalog_id"), emptyList(), "Publish a Catalog"),
         OneSayOperationId.PUBLISH_DEVICE_CAPABILITIES to OneSayOperationDescriptor(OneSayOperationId.PUBLISH_DEVICE_CAPABILITIES, OneSayHttpMethod.PUT, "/v1/devices/{device_id}/capabilities", 1, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("device_id"), emptyList(), "Replace the authenticated Device's semantic capability report"),
         OneSayOperationId.PUBLISH_DEVICE_RPC_METHODS to OneSayOperationDescriptor(OneSayOperationId.PUBLISH_DEVICE_RPC_METHODS, OneSayHttpMethod.PUT, "/v1/devices/{device_id}/rpc-methods", 3, OneSayAuthMode.BEARER, OneSayIdempotencyMode.REQUIRED, true, listOf("device_id"), emptyList(), "Replace the authenticated Device's declared RPC methods"),

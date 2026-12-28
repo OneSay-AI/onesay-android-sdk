@@ -19,7 +19,8 @@ import kotlinx.coroutines.CancellationException
  *
  * Applications pass this instance (or [asLiveKitTokenSource], or the returned [TokenSourceResponse])
  * straight into unmodified LiveKit `Room` / `Session` / `RoomScope` APIs. LiveKit's stock
- * `AudioSwitchHandler` remains the sole owner of Android audio routing, hardware AEC, and audio focus.
+ * `AudioSwitchHandler` remains the sole owner of Android audio routing and audio focus; echo
+ * cancellation is WebRTC's, as LiveKit sets it up.
  */
 class OneSayTokenSource(
     val core: OneSayTokenSourceCore,

@@ -13,7 +13,8 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        // The SDK's own version (root build: onesaySdkVersion), so the starter of a release carries that release's number.
+        versionName = project.version.toString()
     }
 
     buildFeatures {

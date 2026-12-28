@@ -19,6 +19,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // LiveKit's Android SDK asks for JitPack beside Google and Maven Central (its README, "You'll also need
+        // JitPack as one of your repositories"): its audio switch library, com.github.davidliu:audioswitch, is
+        // published there. The content filter lets JitPack serve that one group and nothing else.
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.davidliu") }
+        }
     }
 }
 
