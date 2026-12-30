@@ -2,6 +2,20 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.2（预览版）
+
+### 变更
+
+- **由生成的接口元数据驱动协议声明头发送**。`OneSayOperationDescriptor`新增`admitsRegistryDigest`与`isDevicePrincipal`字段，`OneSayControlClient.DEVICE_PRINCIPAL_OPERATION_IDS`与`OneSayControlClient.CONTRACT_PROTOCOL_DECLARATION_OPERATION_IDS`改为直接从`OneSayOperationRegistry.all`派生，不再维护手写接口ID集合。在导出的公开接口注册表中，`DEVICE_PRINCIPAL_OPERATION_IDS`新增`getDeviceAgentAvatar`并移出匿名接口`createDevicePairingSession`与`pollDevicePairingSession`；`CONTRACT_PROTOCOL_DECLARATION_OPERATION_IDS`新增`listDevices`、`getDevice`、`createDevicePairingSession`与`pollDevicePairingSession`，使接口约定协议11下调用`listDevices`与`getDevice`时发送`OneSay-Registry-Digest`并接收`DeviceSummary.callSetup`。
+- **生成的模型与契约更新至接口约定协议11**。`SERVED_CONTRACT_PROTOCOLS`现为5到11，`CURRENT_CONTRACT_PROTOCOL`为11，并新增暂未提供服务的`OneSayContractProtocol.V12`（`served = false`）。`DeviceSummary`新增可选属性`lastFirmwareUpdate`（`last_firmware_update`）。
+- **快速入门更新访客内容同意的按键交互要求**。`docs/QUICKSTART.md`与`docs/QUICKSTART.zh-CN.md`现将`grantVisitorContentConsent`与`withdrawVisitorContentConsent`放入Compose `Button(onClick = ...)`回调中，明确要求仅由访客自己按下触发、按一次只发一次请求、即使错误标记为可重试也不要用代码自动重发、收到确认前显示为“未确认”而非“未同意”，且仅在撤回成功后显示已撤回。
+
+### 已知限制
+
+- 此版本仍不支持E2EE媒体通话，SDK会在加入前以不可重试的`sdk.rtc_encryption`错误拒绝（`OneSayE2ee.isSupported`为`false`）。未启用E2EE的通话不受影响；如需E2EE媒体通话，请使用OneSay JavaScript SDK。
+- 当前作为预发布多模块源码仓库通过GitHub分发，尚未发布到Maven Central。
+- Android库与Compose示例应用已编译并通过照README接入的空白消费工程验证，尚未在Android真机上运行过。
+
 ## 0.2.1（预览版）
 
 ### 变更
@@ -9,6 +23,8 @@
 - **E2EE媒体通话在加入前即被拒绝**。此版本不支持E2EE媒体通话。设置`mediaEncryption = "e2ee"`时，`OneSayTokenSourceConfig.Authenticated`在获取Token这一步就会以不可重试的`sdk.rtc_encryption`错误失败，此时既没有请求Token，也没有准入任何房间连接。`OneSayControlClient`同样不会发出加密房间连接的请求（`createRTCConnection`和通用的`execute`方法会以同样的错误失败），`OneSayE2EEKeyProvider`也无法构造（`OneSayE2ee.isSupported`为`false`）。未启用E2EE的通话不受影响。下面几条E2EE相关的变更描述的是随此版本发布、但要到后续版本才开放的代码；如需E2EE媒体通话，请使用OneSay JavaScript SDK。
 - **E2EE媒体密钥改为加入时读取，不再轮询**。`OneSayMediaKeyController`（`:onesay-rtc-core`）取代`OneSayE2EEKeyPoller`：加入前读取一次密钥（`refresh()`，失败时加入直接失败），此后只在收到来自LiveKit服务端的轮换通知（话题`onesay.e2ee.rotate`）、房间重连，或在E2EE失败及订阅到尚无密钥的发布者轨道后进行有界自愈时重新读取。移除15秒轮询循环、`pollIntervalMs`选项、`start`/`stop`以及按时间激活发送端密钥的逻辑，密钥判断不再读取设备时钟。`OneSayMediaKeySink`新增`activateSenderKeyIndex`，不再是`fun interface`。`OneSayE2EEKeyProvider`改为接收`roomId`与`CoroutineScope`，提供`refresh()`、`observe(room)`与`dispose()`，并由`getLatestKeyIndex`返回本地发送端当前使用的密钥索引。
 - **发送端密钥轮换后重新发布本地轨道**。LiveKit Android 2.31.0只在为本地轨道创建帧加密器时读取发送端密钥索引，之后没有修改它的API；有参与者离开、被撤销或权限被降低时，服务会把其余所有参与者切换到新的密钥轮次。这类轮换改变了当前索引时，`observe(room)`现在会把每条未静音的本地轨道取消发布（`stopOnUnpublish = false`），再按原来的发布选项重新发布，做法与上游自身的`LocalParticipant.republishTracks`相同；之后加入的参与者因此可以解密这条轨道，已被移出的参与者手中的旧密钥也不再能解密它。静音的轨道在取消静音时重新发布。无法重新发布的轨道会通过`failed`报告不可重试的`sdk.rtc_encryption`错误。`observe(room, republishLocalTracks = false)`可关闭此行为。
+- **`DevicePairingStartRequest.gatewayHost`可以为空**。类型由`String`改为`String?`，默认值为`null`。把这个属性当作`String`读取的Kotlin代码需要处理`null`。
+- **生成的模型与契约更新至接口约定协议9和10**。`SERVED_CONTRACT_PROTOCOLS`现为5到10，`CURRENT_CONTRACT_PROTOCOL`为10。新增可选属性：`DeviceSummary.callSetup`、`DevicePairingStartRequest.applicationType`和`DevicePairingLookupResource.applicationType`。目前已提供服务的接口约定协议都还不会返回`DeviceSummary.callSetup`。新增错误码：`acl_list_full`、`capacity_exceeded`、`no_active_turn`、`unsupported_content`（409），`memory_backend_unavailable`、`memory_config_invalid`、`memory_config_unsupported`（422），以及`sandbox_not_configured`（503）。
 
 ### 修复
 

@@ -372,6 +372,13 @@ class OneSayControlClientTest {
             captured.last().second[OneSaySpecMetadata.REGISTRY_DIGEST_HEADER],
         )
 
+        // listDevices admits OneSay-Registry-Digest too (call_setup, Contract Protocol 11).
+        client.execute(OneSayOperationId.LIST_DEVICES, query = mapOf("environment_id" to "penv_00000000000000000000000000"))
+        assertEquals(
+            OneSayContractProtocol.V6.registryDigest,
+            captured.last().second[OneSaySpecMetadata.REGISTRY_DIGEST_HEADER],
+        )
+
         // An unserved protocol (the newest one, provisional: V8 while V5, V6 and V7 are served) MUST also omit
         // OneSay-Registry-Digest even on declaring operations.
         val unservedProtocol = OneSayContractProtocol.entries.last { !it.served }

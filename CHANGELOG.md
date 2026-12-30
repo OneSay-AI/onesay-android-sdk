@@ -2,6 +2,20 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.2 (preview)
+
+### Changed
+
+- **Generated operation descriptors drive protocol header routing.** `OneSayOperationDescriptor` now carries `admitsRegistryDigest` and `isDevicePrincipal`, and `OneSayControlClient.DEVICE_PRINCIPAL_OPERATION_IDS` and `OneSayControlClient.CONTRACT_PROTOCOL_DECLARATION_OPERATION_IDS` are derived directly from `OneSayOperationRegistry.all` instead of hardcoded operation-ID sets. In the exported operation registry, `DEVICE_PRINCIPAL_OPERATION_IDS` adds `getDeviceAgentAvatar` and removes anonymous operations `createDevicePairingSession` and `pollDevicePairingSession`, while `CONTRACT_PROTOCOL_DECLARATION_OPERATION_IDS` adds `listDevices`, `getDevice`, `createDevicePairingSession`, and `pollDevicePairingSession`, so Contract Protocol 11 callers of `listDevices` and `getDevice` send `OneSay-Registry-Digest` and receive `DeviceSummary.callSetup`.
+- **Generated models and spec updated for Contract Protocol 11.** `SERVED_CONTRACT_PROTOCOLS` is now 5 to 11, `CURRENT_CONTRACT_PROTOCOL` is 11, and provisional `OneSayContractProtocol.V12` (`served = false`) is added. `DeviceSummary` adds the optional property `lastFirmwareUpdate` (`last_firmware_update`).
+- **Quickstart visitor content consent examples require an explicit press.** `docs/QUICKSTART.md` and `docs/QUICKSTART.zh-CN.md` now call `grantVisitorContentConsent` and `withdrawVisitorContentConsent` only inside Compose `Button(onClick = ...)` handlers, with guidance to send one request per press, never auto-retry in code even when an error is marked retryable, show Consent as unconfirmed rather than declined until confirmed, and show Consent as withdrawn only after the request succeeds.
+
+### Known limits
+
+- E2EE media calls remain unsupported in this release and are refused before the join with a non-retryable `sdk.rtc_encryption` error (`OneSayE2ee.isSupported` is `false`). Calls without E2EE are not affected; use the OneSay JavaScript SDK for E2EE media calls.
+- Distributed as a pre-release multi-module GitHub source repository; not yet published to Maven Central.
+- The Android library and the Compose starter are compiled and verified against a blank consumer project following the README; they have not run on a physical Android device.
+
 ## 0.2.1 (preview)
 
 ### Changed
@@ -9,6 +23,8 @@
 - **E2EE media calls are refused before the join.** This release does not support E2EE media calls. With `mediaEncryption = "e2ee"`, the token fetch of `OneSayTokenSourceConfig.Authenticated` fails with a non-retryable `sdk.rtc_encryption` error before a token is requested or a Room connection is admitted. `OneSayControlClient` sends no request for an encrypted Room connection either (`createRTCConnection` and the generic `execute` methods fail with the same error), and `OneSayE2EEKeyProvider` cannot be constructed (`OneSayE2ee.isSupported` is `false`). Calls without E2EE are not affected. The E2EE entries below describe code that ships in this release and stays closed until a later one; use the OneSay JavaScript SDK for E2EE media calls.
 - **E2EE media keys are read at join, with no polling.** `OneSayMediaKeyController` (`:onesay-rtc-core`) replaces `OneSayE2EEKeyPoller`: keys are read once before the join (`refresh()`, which fails the join closed) and again only on a server-origin LiveKit rotation notice (topic `onesay.e2ee.rotate`), a Room reconnect, or bounded self-healing after an E2EE failure or a track from a publisher without keys. The 15-second poll loop, its `pollIntervalMs` option, `start`/`stop`, and the scheduled sender-key activation are removed; no key decision reads the device clock. `OneSayMediaKeySink` adds `activateSenderKeyIndex` and is no longer a `fun interface`. `OneSayE2EEKeyProvider` now takes `roomId` and a `CoroutineScope`, provides `refresh()`, `observe(room)` and `dispose()`, and returns the local sender's active key index from `getLatestKeyIndex`.
 - **Local tracks are published again after a sender key rotation.** LiveKit Android 2.31.0 reads the sender key index only when it creates a local track's frame cryptor and has no API to change it later, and the service moves every remaining participant to a new key generation when a participant leaves, is revoked or has its permissions reduced. When such a rotation changes the active index, `observe(room)` now calls `unpublishTrack(track, stopOnUnpublish = false)` for each unmuted local track and publishes it again with its original options, the pattern of upstream's own `LocalParticipant.republishTracks`, so participants who join later can decrypt it and a removed participant's earlier key no longer does. A muted track is published again when it is unmuted. A track that cannot be published again is reported through `failed` as a non-retryable `sdk.rtc_encryption` error. `observe(room, republishLocalTracks = false)` turns this off.
+- **`DevicePairingStartRequest.gatewayHost` can be null.** Its type is now `String?` with the default `null`; it was `String`. Kotlin code that reads the property as a `String` must handle `null`.
+- **Generated models and spec updated for Contract Protocols 9 and 10.** `SERVED_CONTRACT_PROTOCOLS` is now 5 to 10 and `CURRENT_CONTRACT_PROTOCOL` is 10. New optional properties: `DeviceSummary.callSetup`, `DevicePairingStartRequest.applicationType` and `DevicePairingLookupResource.applicationType`. No served Contract Protocol returns `DeviceSummary.callSetup` yet. New error codes: `acl_list_full`, `capacity_exceeded`, `no_active_turn`, `unsupported_content` (409), `memory_backend_unavailable`, `memory_config_invalid`, `memory_config_unsupported` (422) and `sandbox_not_configured` (503).
 
 ### Fixed
 

@@ -13,10 +13,10 @@ Connect an Android app to a OneSay AI Agent voice call using unmodified LiveKit 
 
 ## 1. Include the SDK via Gradle composite build
 
-Clone `v0.2.1` beside your Android project:
+Clone `v0.2.2` beside your Android project:
 
 ```bash
-git clone --branch v0.2.1 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.2 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
 Include the repository in your app's `settings.gradle.kts`, add JitPack for the one group LiveKit needs from it, and add the dependencies in `build.gradle.kts`:
@@ -42,9 +42,9 @@ Without JitPack, Gradle stops with `Could not find com.github.davidliu:audioswit
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.2.1")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.2.1")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.2.1")
+    implementation("com.onesay.sdk:onesay-control:0.2.2")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.2")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.2")
     implementation("io.livekit:livekit-android-compose-components:2.4.2")
 }
 ```
@@ -85,13 +85,40 @@ val credentials = tokenSource.fetchTokenResponse().getOrThrow()
 Attach `OneSayConsentObserver` to your stock LiveKit `Room` coroutine scope and trigger direct-seat updates through `tokenSource`:
 
 ```kotlin
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
+import com.onesay.sdk.control.OneSayException
+import com.onesay.sdk.rtc.android.OneSayConsentObserver
+import kotlinx.coroutines.launch
+
 val observer = OneSayConsentObserver(consentStateMachine)
 val observerJob = observer.observe(room, coroutineScope)
 
-// Grant or withdraw consent using the active guest seat secrets:
-tokenSource.grantVisitorContentConsent(noticeVersion = "v1")
-tokenSource.withdrawVisitorContentConsent()
+val scope = rememberCoroutineScope()
+
+// The visitor's own press sends one request; a failure is shown and never repeated by code.
+Button(onClick = {
+    scope.launch {
+        try {
+            tokenSource.grantVisitorContentConsent(noticeVersion = "v1")
+        } catch (e: OneSayException) {
+            showMessage("We couldn't confirm your choice. Please press again.")
+        }
+    }
+}) { Text("Allow") }
+Button(onClick = {
+    scope.launch {
+        try {
+            tokenSource.withdrawVisitorContentConsent()
+        } catch (e: OneSayException) {
+            showMessage("We couldn't confirm the withdrawal. Please press again.")
+        }
+    }
+}) { Text("Withdraw") }
 ```
+
+**Only the visitor's own press gives or withdraws Consent.** Call the grant and withdraw methods only in the handler of that press: never at the join, on a reconnect, on a timer or in the background. One press sends one request. When it fails or no answer arrives, say that it is not confirmed and let the visitor press again; code never repeats it, even when the error is marked retryable. Until then, show Consent as unconfirmed, not as declined: the request may already have taken effect. Show Consent as withdrawn only after the request has succeeded.
 
 ## 5. End the call cleanly
 

@@ -1,4 +1,4 @@
-// Generated from OneSay canonical specs (SHA-256: 678c54d4c06dfe7db4c5d11409c624c0a33413ab2b4f1641c927b83c2187f71a). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9). DO NOT EDIT.
 package com.onesay.sdk.control.generated
 
 import kotlinx.serialization.SerialName
@@ -511,6 +511,8 @@ data class DeviceSummary(
     val revokedAt: String? = null,
     @SerialName("call_setup")
     val callSetup: JsonObject? = null,
+    @SerialName("last_firmware_update")
+    val lastFirmwareUpdate: JsonObject? = null,
 )
 
 /** Source schema: DevicePageEnvelope */

@@ -14,6 +14,7 @@ import com.onesay.sdk.control.generated.OneSayContractProtocol
 import com.onesay.sdk.control.generated.OneSayEnvironment
 import com.onesay.sdk.control.generated.OneSayIdempotencyMode
 import com.onesay.sdk.control.generated.OneSayOperationId
+import com.onesay.sdk.control.generated.OneSayOperationRegistry
 import com.onesay.sdk.control.generated.OneSaySpecMetadata
 import com.onesay.sdk.control.generated.RTCConnectionCreateRequest
 import com.onesay.sdk.control.generated.RTCConnectionCreateResponse
@@ -802,110 +803,20 @@ class OneSayControlClient(
         )
 
         /**
-         * Device-principal operations that MUST never carry `OneSay-Registry-Digest`.
+         * Device-principal operations that MUST never carry `OneSay-Registry-Digest` (from the generated operation registry).
          */
-        val DEVICE_PRINCIPAL_OPERATION_IDS: Set<String> = setOf(
-            "startDeviceAgentCall",
-            "getDeviceAgentCall",
-            "exchangeDeviceAccessToken",
-            "exchangeDeviceProvisioningCode",
-            "publishDeviceCapabilities",
-            "getOwnDeviceConfiguration",
-            "publishDeviceRPCMethods",
-            "createDevicePairingSession",
-            "pollDevicePairingSession",
-        )
+        val DEVICE_PRINCIPAL_OPERATION_IDS: Set<String> = OneSayOperationRegistry.all
+            .filter { it.isDevicePrincipal }
+            .mapTo(linkedSetOf()) { it.operationId.wireId }
 
         /**
-         * Public operations that admit `OneSay-Registry-Digest` protocol view declarations.
+         * Public operations that admit `OneSay-Registry-Digest` protocol view declarations (from the generated operation registry).
          * Operations outside this set (such as `getRTCConnection`,
          * `revokeRTCConnection`, `getCurrentUser`, `createRoom`) reject the header with HTTP 400.
          */
-        val CONTRACT_PROTOCOL_DECLARATION_OPERATION_IDS: Set<String> = setOf(
-            "acceptMerchantOrder",
-            "archiveAgentDefinition",
-            "cancelMerchantOrder",
-            "claimDevicePairingSession",
-            "clearAgentDefinitionBrainSecret",
-            "completeMerchantOrder",
-            "createAgentDefinition",
-            "createCallSummary",
-            "createCatalog",
-            "createConsentRequest",
-            "createDelegation",
-            "createDevice",
-            "createMerchantOrder",
-            "createRTCConnection",
-            "createVoiceWidget",
-            "createVoiceWidgetCall",
-            "createWebhookEndpoint",
-            "decideConsentRequest",
-            "deleteWebhookEndpoint",
-            "disableWebhookEndpoint",
-            "enableWebhookEndpoint",
-            "getAgentDefinition",
-            "getArtifact",
-            "getCatalog",
-            "getConsentRequest",
-            "getDeviceConfigurationOptions",
-            "getDeviceConfigurationOverrides",
-            "getDeviceFlashConfiguration",
-            "getEffectiveDeviceConfiguration",
-            "getEnvironmentDeviceConfiguration",
-            "getMerchantOrder",
-            "getOrganizationDeviceConfiguration",
-            "getPayOrder",
-            "getProjectDeviceConfiguration",
-            "getPublishedCatalog",
-            "getRTCMediaKeys",
-            "getVoiceWidget",
-            "getVoiceWidgetPublicConfig",
-            "getWebhookEndpoint",
-            "grantAgentCallVisitorContentConsent",
-            "grantVisitorContentConsent",
-            "joinAgentCall",
-            "listAgentDefinitionVersions",
-            "listAgentDefinitions",
-            "listArtifacts",
-            "listCatalogs",
-            "listInboxBindings",
-            "listMerchantOrders",
-            "listMyDevices",
-            "listVoiceWidgetUsageEvents",
-            "listVoiceWidgets",
-            "listWebhookEndpoints",
-            "lookupDevicePairingSession",
-            "markMerchantOrderReady",
-            "openPayOrder",
-            "publishCatalog",
-            "publishVoiceWidget",
-            "quoteMerchantOrder",
-            "registerAgentCallApplication",
-            "replaceCatalogDraft",
-            "replaceDeviceConfigurationOverrides",
-            "replaceEnvironmentDeviceConfiguration",
-            "replaceMerchantOrderLines",
-            "replaceOrganizationDeviceConfiguration",
-            "replaceProjectDeviceConfiguration",
-            "requestMerchantOrderPayment",
-            "retainCallContent",
-            "revokeAgentCallApplication",
-            "revokeVoiceWidget",
-            "rotateInboxCredentials",
-            "rotateWebhookEndpointSecret",
-            "sayAgentExecution",
-            "setAgentDefinitionBrainSecret",
-            "setCatalogAvailability",
-            "startAgentCall",
-            "submitMerchantOrder",
-            "updateAgentDefinition",
-            "updateDevice",
-            "updateVoiceWidget",
-            "updateWebhookEndpoint",
-            "withdrawAgentCallVisitorContentConsent",
-            "withdrawCallContent",
-            "withdrawVisitorContentConsent",
-        )
+        val CONTRACT_PROTOCOL_DECLARATION_OPERATION_IDS: Set<String> = OneSayOperationRegistry.all
+            .filter { it.admitsRegistryDigest && !it.isDevicePrincipal }
+            .mapTo(linkedSetOf()) { it.operationId.wireId }
 
         private fun encodePathSegment(value: String): String =
             URLEncoder.encode(value, "UTF-8").replace("+", "%20")

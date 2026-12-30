@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "onesay-android-sdk",
-  "version": "v0.2.1",
+  "version": "v0.2.2",
   "files": [
     {
       "path": ".gitattributes",
@@ -15,13 +15,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 9687,
-      "sha256": "bd1aa0de827c209ca15d55a7b68da8aa9464e574277fb02aef390f45382a7f7b"
+      "bytes": 12733,
+      "sha256": "c6d76a72074ab94c73491c5a5c6c09c7a589a42a0ed0f06132245390f2ffff80"
     },
     {
       "path": "CHANGELOG.zh-CN.md",
-      "bytes": 9416,
-      "sha256": "6f03102dcd9e4bc17ed8b4632917e6127d05648661bdb6be94503370ef273495"
+      "bytes": 12356,
+      "sha256": "adb4a7335cd8f531681125e0575054db1a156440b3a3b9d67c910d02342e7f8b"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -46,12 +46,12 @@
     {
       "path": "README.md",
       "bytes": 12456,
-      "sha256": "ae6f6de006841832d39384db8d235245561877b238fedb7a0201c2fa2a8c03d4"
+      "sha256": "b03e2e27ea6cdeae7a533b3d7d16527c7dc6315fbaf747571252561a609a3c32"
     },
     {
       "path": "README.zh-CN.md",
       "bytes": 12044,
-      "sha256": "a672fa5f76722db5f19d9cee04da28564351cf6cda8a886e0e526f5a6d4edc14"
+      "sha256": "4632cd1f385edcaa7ce98c333d110e9d5479f07a7e8ac42faf45f0b93a32862e"
     },
     {
       "path": "SECURITY.md",
@@ -95,13 +95,13 @@
     },
     {
       "path": "docs/QUICKSTART.md",
-      "bytes": 7358,
-      "sha256": "480c018cc0c221eb88101a33ecc66459f7fe21197053afe143375d8537b4dc49"
+      "bytes": 8697,
+      "sha256": "6c3fc0a5124b4e5eece4bdf1bc24e0262a5f12abb3b81bc735bee1a04fdc161d"
     },
     {
       "path": "docs/QUICKSTART.zh-CN.md",
-      "bytes": 7182,
-      "sha256": "8051342973d3d63e9cf257c8beea910d7cc7143696cdaa9b25301a8b4eb8cec4"
+      "bytes": 8535,
+      "sha256": "4b2fa2ec98c13856fb75d746f9263eeae3c2cd0c29877ef07f249fae8cbaff58"
     },
     {
       "path": "examples/agent-starter-android/README.md",
@@ -141,7 +141,7 @@
     {
       "path": "gradle.properties",
       "bytes": 159,
-      "sha256": "08daf96c41c83ec4fb5888bc0fdd6135b314c3428ea03f0a4be263d403fd0ed6"
+      "sha256": "dfeab52390304e2ea5c60749719aae373cf0459e760d5608159f3578c5ea529b"
     },
     {
       "path": "onesay-control/build.gradle.kts",
@@ -155,8 +155,8 @@
     },
     {
       "path": "onesay-control/src/main/kotlin/com/onesay/sdk/control/OneSayControlClient.kt",
-      "bytes": 40010,
-      "sha256": "b1845c3f54eed201050411eca0f086fa09dadf9add2b6dda6cbd7d178564dc25"
+      "bytes": 36945,
+      "sha256": "0cdc9eadbac2b71bf67c6a55323a69bfe8e0babd632a68d248b95bd1bf157bdb"
     },
     {
       "path": "onesay-control/src/main/kotlin/com/onesay/sdk/control/OneSayE2ee.kt",
@@ -185,18 +185,18 @@
     },
     {
       "path": "onesay-control/src/main/kotlin/com/onesay/sdk/control/generated/OneSayGeneratedModels.kt",
-      "bytes": 23046,
-      "sha256": "17df20a2e626e9164d1937abcbd8197febce04eeb863c8e4b1cb9f73e3f78154"
+      "bytes": 23134,
+      "sha256": "224010be551f60c144282505ebb8205e99a006043822b4789f11950810ab87bc"
     },
     {
       "path": "onesay-control/src/main/kotlin/com/onesay/sdk/control/generated/OneSayGeneratedSpec.kt",
-      "bytes": 100114,
-      "sha256": "c12f0242ce58dafc598c5a296b5cc4983844e00397069af7441309adeb4e3f6b"
+      "bytes": 103122,
+      "sha256": "621fcbde1b7da4ca7c4087abbcfe2f6cd2b42ed5934e02cdeeaa219938a57802"
     },
     {
       "path": "onesay-control/src/test/kotlin/com/onesay/sdk/control/OneSayControlClientTest.kt",
-      "bytes": 29476,
-      "sha256": "050e5f40e1bf8609e2bc6ff6438d043def8344a6b406b75210a461471c6d7a92"
+      "bytes": 29860,
+      "sha256": "250955dc8d60ac2bdc49b259a5b67d75d7050e6ad4bc0fcac8bd27118e32d19c"
     },
     {
       "path": "onesay-control/src/test/kotlin/com/onesay/sdk/control/OneSayControlConformanceTest.kt",

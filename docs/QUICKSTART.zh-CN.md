@@ -13,10 +13,10 @@
 
 ## 1. 通过Gradle复合构建引入SDK
 
-在Android项目旁克隆`v0.2.1`标签：
+在Android项目旁克隆`v0.2.2`标签：
 
 ```bash
-git clone --branch v0.2.1 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.2 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
 在应用工程的`settings.gradle.kts`中引入仓库，为LiveKit需要的那一个组配置JitPack，并在`build.gradle.kts`中添加依赖：
@@ -42,9 +42,9 @@ includeBuild("../onesay-android-sdk")
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.2.1")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.2.1")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.2.1")
+    implementation("com.onesay.sdk:onesay-control:0.2.2")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.2")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.2")
     implementation("io.livekit:livekit-android-compose-components:2.4.2")
 }
 ```
@@ -85,13 +85,40 @@ val credentials = tokenSource.fetchTokenResponse().getOrThrow()
 将`OneSayConsentObserver`附加到标准LiveKit `Room`的协程作用域，并通过`tokenSource`执行直接席位更新：
 
 ```kotlin
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
+import com.onesay.sdk.control.OneSayException
+import com.onesay.sdk.rtc.android.OneSayConsentObserver
+import kotlinx.coroutines.launch
+
 val observer = OneSayConsentObserver(consentStateMachine)
 val observerJob = observer.observe(room, coroutineScope)
 
-// 使用当前访客席位凭据授予或撤回内容同意：
-tokenSource.grantVisitorContentConsent(noticeVersion = "v1")
-tokenSource.withdrawVisitorContentConsent()
+val scope = rememberCoroutineScope()
+
+// 由访客自己按下，按一次只发一次请求；失败时告诉访客，代码不重发。
+Button(onClick = {
+    scope.launch {
+        try {
+            tokenSource.grantVisitorContentConsent(noticeVersion = "v1")
+        } catch (e: OneSayException) {
+            showMessage("We couldn't confirm your choice. Please press again.")
+        }
+    }
+}) { Text("Allow") }
+Button(onClick = {
+    scope.launch {
+        try {
+            tokenSource.withdrawVisitorContentConsent()
+        } catch (e: OneSayException) {
+            showMessage("We couldn't confirm the withdrawal. Please press again.")
+        }
+    }
+}) { Text("Withdraw") }
 ```
+
+**只有访客自己按下，才能给出或撤回用户同意。** 授予和撤回方法只能在访客按下按钮的处理函数里调用，不能在加入、重连、定时器或后台调用。按一次只发一次请求。请求失败或没有收到答复时，告诉访客尚未确认，由访客再按一次；即使错误标记为可重试，也不要用代码自动重发。收到确认之前，状态应显示为“未确认”，不要显示为“未同意”，因为请求可能已经生效。只有撤回请求成功后，才能显示已撤回。
 
 ## 5. 干净结束通话
 
