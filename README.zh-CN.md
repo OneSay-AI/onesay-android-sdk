@@ -39,10 +39,10 @@
 
 ## 安装
 
-`v0.2.2`当前作为预发布多模块源码仓库通过GitHub分发（尚未发布到Maven Central）。请通过HTTPS克隆标签`v0.2.2`，并以Gradle复合构建（composite build）引入你的Android工程：
+`v0.2.3`当前作为预发布多模块源码仓库通过GitHub分发（尚未发布到Maven Central）。请通过HTTPS克隆标签`v0.2.3`，并以Gradle复合构建（composite build）引入你的Android工程：
 
 ```bash
-git clone --branch v0.2.2 https://github.com/OneSay-AI/onesay-android-sdk.git
+git clone --branch v0.2.3 https://github.com/OneSay-AI/onesay-android-sdk.git
 ```
 
 在应用工程的`settings.gradle.kts`中加入：
@@ -72,9 +72,9 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.onesay.sdk:onesay-control:0.2.2")
-    implementation("com.onesay.sdk:onesay-rtc-core:0.2.2")
-    implementation("com.onesay.sdk:onesay-rtc-android:0.2.2")
+    implementation("com.onesay.sdk:onesay-control:0.2.3")
+    implementation("com.onesay.sdk:onesay-rtc-core:0.2.3")
+    implementation("com.onesay.sdk:onesay-rtc-android:0.2.3")
 }
 ```
 

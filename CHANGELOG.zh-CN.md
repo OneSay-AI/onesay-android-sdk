@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.3（预览版）
+
+### 变更
+
+- **接口约定协议12列为已提供服务**。`SDK_CONTRACT_PROTOCOL`仍为`5`，默认情况下SDK发出的请求不变。`OneSayContractProtocol.CURRENT`现在是协议12：如果代码把它传给`contractProtocol`，升级后请求的就是协议12；要继续使用协议11，请传入`OneSayContractProtocol.V11`。
+- **新增错误码`OneSayErrorCode.DEVICE_TOOL_REVISION_STALE`**（`device_tool_revision_stale`，HTTP 409，不可重试）。如果代码逐个列出`OneSayErrorCode`或`OneSayContractProtocol`的全部取值，又没有`else`分支，请补上，否则无法编译。
+
 ## 0.2.2（预览版）
 
 ### 变更

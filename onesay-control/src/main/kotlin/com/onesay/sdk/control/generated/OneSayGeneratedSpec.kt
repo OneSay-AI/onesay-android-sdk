@@ -1,16 +1,16 @@
-// Generated from OneSay canonical specs (SHA-256: 420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 9417de6b5e4311d7667d331896ac78749397d12675e1042b6b6a1b5496c6dbea). DO NOT EDIT.
 package com.onesay.sdk.control.generated
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 object OneSaySpecMetadata {
-    const val SPEC_SHA256: String = "420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9"
-    const val CURRENT_CONTRACT_PROTOCOL: Int = 11
+    const val SPEC_SHA256: String = "9417de6b5e4311d7667d331896ac78749397d12675e1042b6b6a1b5496c6dbea"
+    const val CURRENT_CONTRACT_PROTOCOL: Int = 12
     const val SDK_CONTRACT_PROTOCOL: Int = 5
-    val SERVED_CONTRACT_PROTOCOLS: List<Int> = listOf(5, 6, 7, 8, 9, 10, 11)
+    val SERVED_CONTRACT_PROTOCOLS: List<Int> = listOf(5, 6, 7, 8, 9, 10, 11, 12)
     const val OPERATION_COUNT: Int = 197
-    const val ERROR_CODE_COUNT: Int = 112
+    const val ERROR_CODE_COUNT: Int = 113
     const val REGISTRY_DIGEST_HEADER: String = "OneSay-Registry-Digest"
     const val IDEMPOTENCY_KEY_HEADER: String = "Idempotency-Key"
     const val DELEGATION_ID_HEADER: String = "OneSay-Delegation-Id"
@@ -63,10 +63,11 @@ enum class OneSayContractProtocol(
     V9(9, "7aafc612011dbf95ff651fcc81d7dd503045184d02ed2342c75f7d4fc177285b", true),
     V10(10, "b3f1e7772a569b71650ce0c1c1486f4eb34395c8e16430a05ead76a56cd62432", true),
     V11(11, "2470b44be9e7ffc33ea3adbd3036dcd50dd0f72d298d21e03ca1d6832b6b4e2c", true),
-    V12(12, "26c0f8136d33d361f776de833ed51932171ead5de4a9bc6fbf504fe69aecc07b", false);
+    V12(12, "05725e13f1ca8f4c875f69b162e9237c96d9c3d27107ebec7ec5fb0b36a65e99", true),
+    V13(13, "227c0d8863f278d65a41246695d003c4c7ec4ca52c3859a81f1d483c19dc5a29", false);
 
     companion object {
-        val CURRENT: OneSayContractProtocol = V11
+        val CURRENT: OneSayContractProtocol = V12
         val SDK_DEFAULT: OneSayContractProtocol = V5
 
         fun fromProtocol(protocol: Int): OneSayContractProtocol? =
@@ -193,6 +194,8 @@ enum class OneSayErrorCode(
     DEVICE_CONFIGURATION_VERSION_STALE("device_configuration_version_stale", 409, false, "resource"),
     @SerialName("device_revoked")
     DEVICE_REVOKED("device_revoked", 403, false, "authorization"),
+    @SerialName("device_tool_revision_stale")
+    DEVICE_TOOL_REVISION_STALE("device_tool_revision_stale", 409, false, "resource"),
     @SerialName("frame_invalid")
     FRAME_INVALID("frame_invalid", 400, false, "protocol"),
     @SerialName("frame_too_large")

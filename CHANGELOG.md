@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.3 (preview)
+
+### Changed
+
+- **Contract Protocol 12 is listed as served.** `SDK_CONTRACT_PROTOCOL` stays `5`, so the SDK's requests do not change by default. `OneSayContractProtocol.CURRENT` is now protocol 12: a client that passes it to `contractProtocol` asks for protocol 12 after the update. To stay on protocol 11, pass `OneSayContractProtocol.V11`.
+- **New error code `OneSayErrorCode.DEVICE_TOOL_REVISION_STALE`** (`device_tool_revision_stale`, HTTP 409, not retryable). If your code lists every case of `OneSayErrorCode` or `OneSayContractProtocol` without `else`, add one, or the build stops.
+
 ## 0.2.2 (preview)
 
 ### Changed
